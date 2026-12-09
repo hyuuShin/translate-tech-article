@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+
+<title>PR 수가 45일마다 두 배로 늘었습니다. 코드 리뷰는 어떻게 이 속도를 따라갔을까요? · claude.dev</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="theme-claudedev">
+<nav class="hubbar">
+  <a class="hubbar-home" href="../../index.html">AI 아티클 한국어판</a>
+  <div class="hubbar-links">
+    
+    <a href="../../s/anthropic-engineering/index.html">Anthropic Engineering</a>
+    
+    <a href="../../s/anthropic-research/index.html">Anthropic Research</a>
+    
+    <a href="../../s/claude-dev/index.html" class="on">claude.dev</a>
+    
+    <a href="../../s/openai-codex/index.html">OpenAI Codex Blog</a>
+    
+    <a href="../../s/openai-learn/index.html">OpenAI Learn</a>
+    
+  </div>
+</nav>
+
+<main class="wrap article">
+  <header class="art-head">
+    <p class="art-crumb"><a href="../../s/claude-dev/index.html">claude.dev</a> / Engineering</p>
+    <h1 class="lang-ko">PR 수가 45일마다 두 배로 늘었습니다. 코드 리뷰는 어떻게 이 속도를 따라갔을까요?</h1>
+    <h1 class="lang-en" hidden lang="en">Our PRs doubled every 45 days. Here's how code review kept up.</h1>
+    
+    <p class="art-sum lang-ko">사람 리뷰어가 필요한 변경을 판단하는 방법: Claude Code CLI와 Claude 앱 전반에서 반영된 변경은 7배 넘게 늘었지만, 되돌리기(revert)는 약 3분의 2 줄었습니다.</p>
+    <p class="art-sum lang-en" hidden lang="en">How we decide which changes need a human reviewer: across the Claude Code CLI and the Claude apps, reverts fell by about two thirds while we landed more than seven times as many changes.</p>
+    
+    <dl class="art-meta">
+      <div><dt>게시일</dt><dd>2026년 12월 8일</dd></div>
+      <div><dt>저자</dt><dd>Mohamed Hegazy</dd></div>
+      <div><dt>분량</dt><dd>13분</dd></div>
+      
+      <div><dt>원문</dt><dd><a href="https://claude.dev/blog/our-prs-doubled-every-45-days/">https://claude.dev/blog/our-prs-doubled-every-45-days/</a></dd></div>
+    </dl>
+    <div class="lang-switch" id="lang">
+      <button class="on" data-lang="ko">한국어</button>
+      <button data-lang="en">English 원문</button>
+    </div>
+  </header>
+
+  <article class="prose lang-ko"><h2>올해 초에 발생한 문제</h2>
+<p>저희는 PR을 처리하는 속도보다 더 빠르게 PR을 열고 있었습니다. 변경 사항이 계속 쌓여 갔습니다.</p>
+<figure>주간 머지된 변경 사항이 23주 만에 12배 이상 증가했습니다. 웹·데스크톱, 모바일, CLI 저장소를 합산한 주별 수치이며 기간은 2026년입니다<figcaption><b>FIG A</b>주간 머지된 변경 사항, 2026년 6월 1일부터 11월 15일까지. 7월 27일이 속한 주는 데이터가 불완전하여 제외했습니다</figcaption></figure>
+<p>이 문제를 해결하기 위해 사람들이 보인 대응은 크게 두 가지 패턴으로 나뉘었습니다.</p>
+<ul>
+<li><strong>일부 팀은 서로의 변경 사항에 승인 도장(stamp)을 찍어 주기 시작했습니다.</strong> Slack에 스탬프 채널을 만들어 PR을 올리면 서로 승인해 주며 막힌 흐름을 풀어 주었습니다.</li>
+<li><strong>다른 팀은 리뷰 기준을 그대로 지켰습니다.</strong> 그 결과 몇 주치 백로그가 쌓였고, 지속 가능한 방식이 아니었습니다.</li>
+</ul>
+<p>이는 Anthropic만의 문제가 아닙니다. 저희 고객들도 AI 코드 리뷰를 도입했음에도 같은 문제를 겪고 있습니다.</p>
+<p><a href="https://fion.ac/jellyfish.pdf">655개 기업을 대상으로 한 Harvard 연구</a>에 따르면, 코딩 에이전트가 풀 리퀘스트(pull request) 수를 늘린 반면 제출부터 승인까지 걸리는 시간도 함께 늘어났습니다. 그리고 해당 기업의 79%는 이미 AI 코드 리뷰 도구를 도입한 상태였습니다.</p>
+<p>제 경험상 AI 리뷰어를 추가하는 것만으로는 충분하지 않습니다. 모든 변경 사항을 여전히 사람이 승인해야 한다면, 결국 사람이 한계가 됩니다.</p>
+<p>Claude Code와 Claude 앱의 PR은 대략 45일마다 두 배로 늘고 있었습니다. 이런 속도에서는 사람이 모든 것을 직접 살펴보는 방식으로는 감당할 수 없습니다.</p>
+<p>10월에 저희는 <a href="https://claude.dev/blog/solving-code-review-at-anthropic/">Claude Code 팀이 코드 리뷰를 하는 방식</a>을 공유했습니다. 이번 글은 그 다음 이야기로, 어떤 변경 사항에 사람이 필요한지 어떻게 결정하는지, 무엇이 효과가 있었고 무엇이 그렇지 않았는지를 다룹니다.</p>
+<h2>PR 승인의 조정 가능화</h2>
+<p>저희가 가장 먼저 원했던 것은 PR 승인 정책을 자동으로 제어할 수 있는 방법이었습니다.</p>
+<p>모든 변경 사항을 사람이 확인하는 방식은 지속 가능하지 않았습니다. 하지만 코드를 사람이 전혀 보지 않아도 될 만큼 준비되었다고 느끼지도 않았습니다. 저희는 결과에 대해 우려했습니다. 이 변화가 안정성에는 어떤 의미일까요? 제품 품질, 사용자 만족도, 성능에는 어떨까요?</p>
+<p>이전에 저희는 PR의 서로 다른 측면을 각각 살펴보는 GitHub 워크플로와 봇을 여러 개 만들어 두었습니다. 그런데 이들 사이의 상호작용 때문에 엔지니어는 무슨 일이 일어나는지 파악하기 어려웠고, 중앙 DevEx 팀은 어느 영역에 주의가 필요한지 알기 어려웠습니다.</p>
+<p>그래서 상황에 맞게 조정할 수 있고, 노이즈 속에서 의미 있는 신호를 추출할 수 있는 정책이 필요했습니다.</p>
+<p>그렇게 만들어진 것이 현재 베타 버전인 <a href="https://claude.com/product/claude-ship">Claude Approvals</a>입니다. 이는 모든 변경 사항에 정해진 검사를 실행하고, 누가 승인해야 하는지를 정의하는 결정론적(deterministic) 시스템입니다. 승인 주체는 사람의 승인일 수도, 코드 리뷰일 수도, 저희가 중요하게 여기는 다른 어떤 신호일 수도 있습니다.</p>
+<p>핵심은 이것이 세밀한 단위로 동작한다는 점입니다. 단순히 "이 파일은 민감합니다"라고 말하는 대신, 이 파일에 어떤 종류의 변경이 허용되는지를 논의할 수 있습니다. 저희는 특정 변경을 감지하는 분류기(classifier)를 만들고, 그 위에 승인 정책을 적용했습니다.</p>
+<p>초기에 흔히 겪던 문제 중 하나는 같은 PR이 여러 차례 리뷰 반복을 거치면서, 사람이 같은 PR을 여러 번 승인해야 한다는 점이었습니다.</p>
+<p>그래서 저희는 이를 더 단순하게 만들었습니다. Claude Approvals는 push가 있을 때마다 무조건 재승인을 요구하는 대신, PR의 의도나 형태가 재승인이 필요할 만큼 달라졌는지를 감지할 수 있습니다.</p>
+<p>이는 엔지니어의 업무 환경을 크게 개선했습니다. PR을 승인하고 원하는 변경 사항을 댓글로 남기면, 이후의 변경이 댓글 범위 안에 머물고 위험이나 범위를 추가하지 않는 한, 다시 확인하지 않아도 PR이 반영될 것이라고 믿을 수 있습니다.</p>
+<h2>결과 분석을 통한 안전한 변경 식별</h2>
+<p>이러한 체계를 갖춘 뒤, 저희는 어떤 변경이 안전하고 어떤 변경이 그렇지 않은지 식별하려고 했습니다.</p>
+<p>처음에는 코드 리뷰 댓글을 살펴보았습니다. 하지만 유용하지 않았습니다. 코드 리뷰 댓글은 주관적일 수 있기 때문입니다. 또한 일관되지 않고 빠짐없이 남겨지지도 않는 경향이 있어, 그 위에 평가(eval)를 구축하기 어렵습니다.</p>
+<p>대신 저희는 사용자에게 영향을 준 이슈, 즉 결과(outcome)를 살펴보았습니다. 이런 데이터의 장점은 대체로 단일한 기준 정보(single source of truth)가 있다는 점입니다. 변경이 안전했는지 아닌지를 판단할 수 있습니다.</p>
+<p>그래서 지난 12개월 동안의 모든 활동을 살펴보고 다음을 수집했습니다.</p>
+<ul>
+<li><strong>인시던트.</strong> 사용자에게 영향을 준 모든 인시던트를 원인이 된 변경 사항까지 추적했습니다.</li>
+<li><strong>공개 이슈.</strong> GitHub에서 사용자가 제보한 내용 중 화제가 되었거나 여러 사용자의 반응을 얻은 것들입니다.</li>
+<li><strong>리버트.</strong> 전부 수집했습니다.</li>
+<li><strong>포워드 픽스(fix-forward).</strong> 저희가 만든 회귀(regression)를 수정한 변경 사항입니다.</li>
+<li><strong>앱별 신호.</strong> Claude Code CLI에는 카나리(canary) 릴리스가 있습니다. 카나리를 stable로 승격하지 못할 때마다 이를 하나의 데이터 포인트로 보고, 승격을 막은 변경 사항을 살펴보았습니다.</li>
+</ul>
+<p>이 데이터 세트를 확보한 뒤, 저희 파이프라인이 올바른 문제를 잡아내는지 검증하는 평가를 구축하기 시작했습니다.</p>
+<h2>초록불이 의미를 갖는 코드 리뷰 만들기</h2>
+<p>평가 세트를 갖춘 뒤, 저희는 코드 리뷰가 이러한 문제의 대부분을 잡아내기를 원했습니다. PR에 초록불이 켜졌다면, 그 PR에 버그가 없을 가능성이 높다고 확신할 수 있기를 바랐습니다.</p>
+<p>그래서 <a href="https://claude.com/product/code-review">Code Review</a>를 만들고 해당 데이터 세트에 맞춰 최적화했습니다. 또한 다른 공개 데이터 세트도 구축하고, 업계에서 사용 가능한 벤치마크로도 테스트했습니다. 9월 말에는 Code Review가 저희 평가에 포함된 실제 인시던트의 80%에 가깝게 잡아내고 있었습니다.</p>
+<p>저희가 함께 다룬 또 다른 주제는 PR이 반영되기까지 거치는 리뷰와 수정의 반복 횟수입니다. 이 부분에 많은 시간을 들였으며, <a href="https://claude.dev/blog/solving-code-review-at-anthropic/">10월 게시글</a>에서 그 내용을 상당 부분 다루고 있습니다.</p>
+<p>이는 양방향으로 이루어진 개선이었습니다. 저희는 Claude가 처음부터 올바르게 작성하도록 돕기 위해 기대하는 바를 더 명확히 담아 코딩 표준을 변경했고, 리뷰어가 더 적지만 더 유용한 코멘트를 남기도록 최적화했습니다.</p>
+<figure>PR당 리뷰 라운드 수와 반영까지 걸린 시간리뷰 라운드는 리뷰 피드백 이후에 이어진 푸시를 의미합니다. 반영까지 걸린 시간은 PR을 연 시점부터 머지된 시점까지입니다. 주 단위, 2026년<figcaption><b>FIG B</b>머지된 PR당 리뷰 라운드 수의 95번째 백분위수와, PR을 연 시점부터 머지까지 걸린 시간의 중앙값을 주 단위로 나타낸 것입니다. 웹 및 데스크톱, 모바일 및 CLI 저장소, 2026년 7월 6일부터 11월 8일까지. 7월 27일 주는 보간한 값입니다</figcaption></figure>
+<p>리뷰어에 가한 변경도 제품의 일부입니다. 예를 들어 Code Review는 기본적으로 드래프트 PR을 건너뜁니다. 또한 같은 패턴이 나타난 모든 위치에 피드백을 남기는 대신, 패턴 자체에 대해 피드백을 제공합니다. 사소한 지적(nit)이나 기존부터 있던 문제보다는 중요한 문제에 집중하도록 Code Review를 조정하기도 했습니다. 그리고 이후 라운드에서는 이미 해결된 지적 사항을 다시 열지 않고, 새로 추가된 변경 사항에 집중합니다.</p>
+<p>라운드 수가 줄어들면 엔지니어는 PR을 계속 지켜보거나 무엇이 PR을 막고 있는지 반복해서 확인하지 않아도 됩니다. 결과적으로 PR이 반영될 때까지 기다리는 시간이 줄어듭니다.</p>
+<h2>사람의 리뷰가 필요한 변경 판단</h2>
+<figure>머지된 PR 수와 사람 1명 이하로 처리된 PR의 비율웹 및 데스크톱, 모바일 및 CLI 저장소 합산, 2026년. PR 수는 일 단위, 비율은 주 단위<figcaption><b>FIG C</b>웹 및 데스크톱, 모바일 및 CLI 저장소, 2026년 6월 29일부터 11월 8일까지. 일별 PR 수는 근삿값입니다. 사람 1명 이하는 사람 작성자 한 명과 최종 커밋을 승인한 모든 사람을 합산한 기준입니다. 7월 27일 주는 보간한 값입니다. CLI는 11월 4일에 웹 및 데스크톱 저장소로 이동했습니다. 변경 사항이 Approvals가 동작하지 않는 다른 코드 호스트로 옮겨지기 시작하기 전까지의 데이터입니다</figcaption></figure>
+<p>Code Review가 좋은 구성 요소라는 확신을 주는 지표를 확보한 뒤, 다음 질문은 이것이었습니다. 어떤 변경은 추가적인 사람의 검토 없이 반영해도 안전하고, 어떤 변경은 그렇지 않은가?</p>
+<p>염두에 둘 배경이 있습니다. 저희는 변경 사항에 <a href="https://code.claude.com/docs/en/claude-security">추가 보안 스캔</a>을 실행하며, 이 스캔은 버그 탐지기가 일반적으로 잡아내지 못하는 더 깊은 문제 일부를 포착합니다. 또한 모든 변경의 위험도와 영향 범위를 식별하는 분류기(classifier) 세트도 구축했습니다.</p>
+<p>첫 번째 시도는 너무 복잡했습니다. 다중 벡터 의사결정 트리를 사용했습니다. 어떤 파일이 위험한지, 일반적인 위험 분석 결과, 변경 내용 자체, 변경 크기를 살펴보고 이 모두를 활용해 결정을 내리려 했습니다. 재현율(recall)은 괜찮았습니다. 문제는 정밀도(precision)였습니다. 안전한 변경을 너무 많이 문제로 분류했고, 기준이 지나치게 엄격했습니다.</p>
+<p>흥미롭게도 가장 효과가 좋았던 것은 훨씬 단순한 해법이었습니다. 저희 시스템을 설명했습니다. 어떤 종류의 제품인지, 위험이 어디에 있는지, 수정 비용이 높다고 느끼는 곳이 어디인지를 기술했습니다. 그런 다음 분류기가 모델에게 이 변경에 추가적인 사람의 판단이 필요한지 판단하도록 요청했습니다.</p>
+<p>저희는 분류기를 과거 데이터로 조정하고 테스트했으며 일부는 홀드아웃(held out) 세트로 남겨두었기 때문에, 프로덕션에서 이를 활성화하기 전에 높은 확신을 가질 수 있었습니다. 지난 1년간의 PR에 같은 분류기를 실행해 볼 수 있었고, 그 출력은 분류기가 실제로 어떻게 동작할지를 잘 보여주는 지표였습니다.</p>
+<p>이를 통해 변경 사항을 고위험과 저위험 두 그룹으로 나눌 수 있었습니다.</p>
+<p>저위험 변경에는 신호(signal)에 의존했습니다. 모든 신호가 녹색이면 사람 1명이 참여하는(human in the loop) 방식으로 변경이 반영됩니다. 즉, 단 한 명만 검토한다는 뜻입니다. 대개는 처음에 Claude에게 해당 변경을 만들도록 지시한 사람입니다. 모든 신호가 녹색이 되면 그 사람이 코드를 확인하고 반영해도 안전하다고 판단한 뒤 머지 버튼을 누릅니다.</p>
+<p>나머지 코드 영역은 기존 방식을 유지하여, 변경 시 사람 2명이 참여하도록 했습니다.</p>
+<h3>1명에서 0명으로</h3>
+<p>다음 단계는 코드 대부분에 대해 사람의 승인을 0명으로 낮추려면 어떻게 해야 하는가였습니다. 저희는 사람의 승인을 요구하고 있는 곳이 어디이며 그 이유가 무엇인지 살펴보기 시작했습니다. 왜 이런 위험 수준을 두고 있었을까요?</p>
+<p>일부는 타당했습니다. 영향 범위 때문에 본질적으로 위험한 영역이 있습니다. 결제, 사용자 데이터 처리, 보안, 로그인, 자격 증명 관리와 관련된 모든 것이 그렇습니다.</p>
+<p>일부는 규정 준수(compliance) 때문이기도 합니다. 많은 고객사와 마찬가지로 저희도 따라야 하는 업계 규정이 있으며, 일부 경로에는 항상 사람이 필요합니다.</p>
+<p>저희가 관찰한 바로는 대다수의 변경은 이런 영역을 건드리지 않습니다. 그래서 나머지 모든 영역에 집중했고, 사고 발생률을 높이지 않으면서 사람의 리뷰 시간을 최소화하는 방향으로 나아가기 시작했습니다.</p>
+<p>위험이 낮은 곳은 허용하되, <strong>목표 지표가 정상 범위를 벗어날 때마다 알림이 울리는 모니터는 계속 유지했습니다.</strong> 그렇게 판단하기 어려운 곳은 시스템의 설계를 들여다보게 만들었습니다. 이 변경이 생각보다 위험한 이유는 무엇인가? 대개는 설계를 다시 검토해야 한다는 의미였습니다.</p>
+<p>한 예가 Claude Code CLI의 시작 시퀀스입니다. 자동 업데이트가 동작하기 전에 시작 단계에서 발생한 크래시로부터 복구하는 비용은 나중에 발생한 버그로부터 복구하는 비용보다 훨씬 높습니다.</p>
+<p>그런데 대부분의 구성 요소를 시작 경로에서 로드하다 보니 다른 코드까지 위험해졌습니다. 코드 대부분에서 발생하는 모든 예외가 시작 시 크래시로 이어질 수 있기 때문입니다.</p>
+<p>그래서 해법은 시작 경로를 다시 검토하여 애플리케이션을 시작하는 데 필요한 최소한의 구성 요소로 묶고, 그 이후에는 예외를 일반적인 방식으로 처리하는 것입니다. 저희는 이런 설계 변경 일부에 착수했고, 그 덕분에 위험을 훨씬 더 작은 구성 요소 안으로 격리할 수 있었습니다.</p>
+<p>자동 승인을 더 늘리는 데 도움이 된 또 다른 요소는 사용자의 신뢰를 얻는 것이었습니다. Claude Approvals를 활성화해 사람의 승인 없이도 PR을 허용하도록 한 뒤에도, 사람들은 여전히 코드 리뷰를 요청했고 누군가 검토해 줄 때까지 자신의 변경을 스스로 막아 두었습니다. 이를 통해 알게 된 것은, 정책을 가능하게 하는 도구는 퍼즐의 일부일 뿐이라는 점입니다.</p>
+<p>나머지는 팀이 시스템에 대한 신뢰를 쌓는 일이었고, 여기에는 시간이 걸렸습니다. 이어지는 외부 루프(outer loop) 섹션에서 저희가 그 신뢰를 어떻게 쌓았는지 설명합니다.</p>
+<p>11월 초까지 웹과 데스크톱, 모바일, CLI 저장소 전반에서 변경 사항의 96%가 사람 한 명 이하의 리뷰만으로 반영되었고, 정책상 허용되는 경우에는 약 3분의 1이 사람의 리뷰 없이 반영되었습니다.</p>
+<h2>외부 루프: 품질 유지 여부 확인</h2>
+<p>이 모든 과정에서 가장 중요한 질문은 다음과 같습니다. 품질, 안정성, 사용자 만족도가 떨어지지 않도록 어떻게 보장할 것인가? 그리고 이를 시간이 지나도 어떻게 유지할 것인가?</p>
+<p>그래서 아래 그림과 같이 기존 루프 위에 또 하나의 루프를 구축했습니다.</p>
+<figure>머지 이후에 일어나는 일이 다음 변경에 필요한 것을 결정합니다<figcaption><b>FIG D</b>외부 루프</figcaption></figure>
+<p>우리는 매일 중요하게 여기는 데이터를 확인합니다. 안정성, 인시던트, 버그, 리버트 등 앞서 언급한 모든 결과 지표입니다. 이 데이터를 활용해 어떤 변경이 추가적인 사람의 감독 없이 반영해도 안전한지 판단하는 분류기(classifier)를 조정하고, 계속해서 개선하고 있습니다.</p>
+<p>문제가 발생했음을 알려 주는 평가(eval) 기준선도 마련해 두었습니다. 문제가 생기면 원인을 살펴보고 분류기를 업데이트합니다.</p>
+<figure>1,000건당 리버트 수가 6월 4.9건에서 10월 1.6건으로 감소했습니다. 머지된 변경 1,000건당 머지된 리버트 수(2026년 6월~10월)와 머지된 변경 수<figcaption><b>FIG E</b>웹과 데스크톱, 모바일, CLI 저장소를 모두 합산한 수치입니다. 수정 후 재배포(fix-forward)는 리버트로 집계하지 않습니다</figcaption></figure>
+<p><strong>6월부터 10월까지 변경을 되돌리는 비율은 약 3분의 2 감소했으며, 같은 기간에 반영한 변경 수는 7배 넘게 늘었습니다.</strong></p>
+<p>지난 3개월 동안 Claude 채팅 API의 가용성은 99.76%에서 99.988%로, Claude Code API의 가용성은 99.82%에서 99.985%로 향상되었습니다. 여러 팀의 많은 노력이 들어간 결과이지만, 핵심은 더 많은 변경을 반영하는 일이 그 노력에 방해가 되지 않았다는 점입니다.</p>
+<p>외부 루프 덕분에 내부 파이프라인을 최적화하는 동안에도 품질과 사용자 경험에 관한 불변 조건(invariant)을 유지할 수 있었습니다. 또한 내부 사용자들의 신뢰를 쌓을 수 있었던 것도 외부 루프 덕분입니다.</p>
+<h2>팀별 정책 직접 작성 허용</h2>
+<p>처음에는 웹과 데스크톱, 모바일, CLI 저장소 전체에 적용되는 단일 정책과 단일 분류기 집합으로 시작했습니다. 그러나 제품이 서로 다를 때, 예를 들어 CLI와 데스크톱 앱, API와 백엔드 서비스처럼 성격이 다를 때는 모든 제품에 공통으로 적용하는 위험 분류가 잘 작동하지 않는다는 사실을 알게 되었습니다. 기준이 지나치게 엄격하거나 지나치게 느슨했습니다.</p>
+<p>그래서 방식을 바꿨습니다. 이제는 대부분의 코드를 포괄하는 기본 정책이 있고, 프로젝트와 팀이 무엇을 어떤 방식으로 배포하는지에 따라 일부 위험 분류를 재정의합니다. 중앙 정책이 그대로 유지되므로 정책이나 분류기를 변경할 때에도 모든 프로젝트가 동일한 절차를 따르도록 할 수 있습니다.</p>
+<p>폴더별, 제품별, 또는 조직 전체에 대해 정책을 빠르게 정의할 수 있는 시스템을 갖춘 것은 큰 이점이었습니다. 덕분에 각 팀이 자신의 시스템에 대한 통찰을 직접 쌓고, 자체 정책을 스스로 결정할 수 있게 되었습니다.</p>
+<p>사람들이 다음과 같은 용도로 맞춤형 분류기를 만드는 모습을 확인했습니다.</p>
+<ul>
+<li><strong>위험.</strong> 이 변경이 잘못되었을 때 얼마나 심각한 문제가 생길 수 있는가?</li>
+<li><strong>아키텍처.</strong> 이 시스템 또는 시스템의 해당 부분이 유지해야 하는 불변 조건은 무엇인가?</li>
+<li><strong>의사결정.</strong> 이 PR에 사람이 판단해야 하는 결정이 포함되어 있는가?</li>
+<li><strong>긴급 우회(Break glass).</strong> 이 PR이 진행 중인 인시던트 대응의 일부인가? 그렇다면 반영 전에 적용되는 규칙 일부를 완화할 수 있습니다.</li>
+</ul>
+<p>이 구조는 연합(federate) 방식의 운영도 가능하게 합니다. Claude Approvals는 중첩된 정책 파일을 지원하므로, 모두가 따라야 하는 단일 정책은 없지만 기본이 되는 최상위 정책은 존재합니다.</p>
+<p>보안팀은 이를 변형해 사용하며, 승인 정책을 설정해 다수의 취약점 수정을 신속하게 반영하고 있습니다.</p>
+<p>이는 유용합니다. 수정 사항을 빠르게 리뷰하고 머지할 방법이 없으면 수정 사항이 쌓이게 되고, 엔지니어링 팀이 이를 처리하느라 업무가 지연될 수 있기 때문입니다.</p>
+<h2>승인에서 머지까지</h2>
+<p>물론 PR이 승인되었다고 해서 과정이 끝나는 것은 아닙니다. 다음 단계는 승인에서 머지까지 이르는 것입니다.</p>
+<p>이를 위해 <a href="https://code.claude.com/docs/en/pr-steward">PR Steward</a>라는 도구를 만들었으며, 현재 베타 단계입니다. 이 도구의 역할은 사람이 일일이 지켜보지 않아도 PR이 반영될 준비를 마치도록 하는 것입니다.</p>
+<p>머지 충돌이 있으면 대신 해결합니다. 테스트가 실패하면 대신 처리합니다. 다만 스스로 승인하거나 머지하지는 않도록 설계되어 있습니다.</p>
+<p>또한 main 브랜치를 중심으로 조율합니다. 어떤 변경 때문에 main이 깨지면, 모든 브랜치가 각자 해결 방법을 찾으려 하는 대신 main이 수정될 때까지 기다린 후 나머지 브랜치를 업데이트합니다.</p>
+<p>그리고 반영은 이야기의 절반에 불과합니다. main을 건강하게 유지하면서 매주 수만 건의 변경을 프로덕션에 내보내야 했기 때문에, 반영(land) 및 릴리스 흐름도 함께 최적화하게 되었습니다. 이는 그 자체로 큰 주제이며, 어떻게 했는지는 후속 글에서 공유하겠습니다.</p>
+<h2>개발자 경험을 경험적 문제로 접근</h2>
+<p>사람들은 시스템이 변경을 반영해 준다고 신뢰하며, 실제 코드 리뷰가 필요할 때 참여합니다. 예를 들어 다음과 같은 질문입니다. 지금 해결하려는 문제가 올바른 문제인가? 접근 방식이 올바른가? 제약 조건과 트레이드오프는 무엇인가?</p>
+<p>코드 리뷰를 직접 요청하러 다니거나, 일부 리뷰에 대해 설득하거나, 수정이 끝날 때까지 지켜보거나, 테스트가 통과할 때까지 계속 기다릴 필요가 없습니다. 이제 이 과정의 상당 부분을 안전하고 합리적인 경우에 시스템이 대신 관리합니다.</p>
+<p>claude.ai 웹의 경우 결과는 다음과 같습니다.</p>
+<table><thead><tr><th>중앙값 소요 시간</th><th>약 3개월 전</th><th>11월 초</th></tr></thead><tbody><tr><td>승인 대기</td><td>5시간</td><td>2시간</td></tr><tr><td>프로덕션 반영</td><td>11시간</td><td>4시간</td></tr><tr><td>최초 푸시부터 프로덕션까지</td><td>21시간</td><td>8시간</td></tr></tbody></table>
+<p>승인(Approvals)은 그중 한 부분입니다. 지속적 배포(continuous deployment)와 더 빠르고 안정적인 리뷰도 여기에 포함됩니다.</p>
+<p>이러한 성과는 개발자 경험에 경험적인 접근 방식을 취한 덕분에 어느 정도 달성할 수 있었습니다. 문제를 결과와 수치의 관점에서 바라보았습니다.</p>
+<p>시스템의 어느 한 부분이 모든 것을 해내거나 저절로 잘 동작하리라고 신뢰하지 않습니다. 각 구성 요소는 평가를 통해 테스트하고 과거 데이터에 맞춰 조정하면서 신뢰를 쌓았습니다. 그리고 모든 부분에 어떤 형태로든 안전장치를 두어, 시스템 전체가 올바른 방향으로 나아가고 있음을 확인할 수 있도록 합니다.</p></article>
+  <article class="prose lang-en" hidden lang="en"><h2>EARLIER THIS YEAR, WE HAD A PROBLEM</h2>
+<p>We were opening PRs faster than we could clear them. Changes were piling up.</p>
+<figure>Merged changes a week grew more than 12x in 23 weeksWeb and desktop, mobile and CLI repos together, by week, 2026<figcaption><b>FIG A</b>Merged changes per week, June 1 to November 15, 2026. The week of July 27 is left out because its data is incomplete</figcaption></figure>
+<p>We saw people develop one of two patterns to address this challenge:</p>
+<ul>
+<li><strong>Some teams started stamping changes for each other.</strong> We had stamp channels on Slack, where people would post their PRs and unblock each other.</li>
+<li><strong>Other teams held the line on review</strong>. They had weeks of backlog, and it wasn't sustainable.</li>
+</ul>
+<p>This is not a problem unique to Anthropic. Our customers have been running into it, even with AI code review in place.</p>
+<p>A <a href="https://fion.ac/jellyfish.pdf">Harvard study of 655 firms</a> found that coding agents raised the number of pull requests while the time from submission to approval went up. And 79% of those firms had already adopted AI code review tools.</p>
+<p>In my experience, adding an AI reviewer alone is not enough. If a person still has to approve every change, people are still the limit.</p>
+<p>PRs for Claude Code and the Claude apps were doubling roughly every 45 days. At that rate, any approach that relies on humans looking at everything will not keep up.</p>
+<p>In October, we shared <a href="https://claude.dev/blog/solving-code-review-at-anthropic/">how the Claude Code team does code review</a>. This is the next chapter: how we decide which changes need a human, what worked, and what did not.</p>
+<h2>MAKING PR APPROVAL TUNABLE</h2>
+<p>The first thing we wanted was a way to control the PR approval policy automatically.</p>
+<p>Having humans look at every change was not sustainable. But we also did not feel that we were ready to have no humans look at the code at all. We were worried about our outcomes. What would this change mean for reliability? For the quality of the product? For user satisfaction? For performance?</p>
+<p>We had previously built a collection of GitHub workflows and bots, each looking at a different aspect of the PR. But we realized the interaction between them was making it harder for our engineers to know what was happening, and for central DevEx teams to know which areas needed attention.</p>
+<p>So we needed a policy that was adaptable and could let us extract signal from noise.</p>
+<p>What we ended up creating became <a href="https://claude.com/product/claude-ship">Claude Approvals</a>, now in beta. It is a deterministic system that runs a certain set of checks on every change and defines who should approve it. That could be a human approval, code review, or any other signal we care about.</p>
+<p>The part that matters is that it is fine-grained. Instead of just saying “this file is sensitive,” we can talk about what kind of changes are allowed to be made to this file. We built classifiers to detect specific changes, and then applied an approval policy on top.</p>
+<p>One of the common problems we had early on with this is that the same PR would go through multiple iterations of review, which meant a person would have to approve the same PR multiple times.</p>
+<p>So we made it simpler. Claude Approvals can detect whether the intent or the shape of the PR has changed enough to require a reapproval, rather than blindly asking for one after every push.</p>
+<p>That has improved the quality of life of our engineers significantly. You can approve a PR, leave a comment with the changes you want, and trust that the PR will land without you having to take another look, as long as the changes that follow stay within your comments and do not add risk or scope.</p>
+<h2>IDENTIFYING SAFE CHANGES BY LOOKING AT OUTCOMES</h2>
+<p>Once we had that in place, we started trying to identify what is a safe change and what is not.</p>
+<p>We originally looked at code review comments. That did not turn out to be useful because code review comments can be subjective. They also tend to not be consistent or exhaustive, so it is hard to build an eval on top of them.</p>
+<p>What we did instead is look at outcomes: issues that had user impact. The nice quality of these is that they usually have a single source of truth. We can tell whether a change was safe or not.</p>
+<p>So we went through all of our activity over the last 12 months and collected:</p>
+<ul>
+<li><strong>Incidents.</strong> Every incident that impacted users, tracked down to the changes that caused it.</li>
+<li><strong>Public issues.</strong> What users reported on GitHub that was trending, or got reactions from multiple users.</li>
+<li><strong>Reverts.</strong> All of them.</li>
+<li><strong>Fix-forwards.</strong> Changes that fixed regressions we had introduced.</li>
+<li><strong>App-specific signals.</strong> For the Claude Code CLI we have a canary release. Every time we failed to promote a canary to stable, we took that as a data point and looked at the changes that blocked it.</li>
+</ul>
+<p>Once we had this data set, we started building our eval to test whether our pipeline was catching the right things or not.</p>
+<h2>GETTING CODE REVIEW TO WHERE GREEN MEANS SOMETHING</h2>
+<p>With our eval set in hand, we wanted code review to catch the majority of these issues. If it was green on a PR, we wanted to be confident there was a high probability that the PR was bug free.</p>
+<p>So we built <a href="https://claude.com/product/code-review">Code Review</a> and optimized it on that data set. We also built other public data sets, and tested against the benchmarks that are available in the industry. By the end of September, Code Review was catching close to 80% of the real incidents in our eval.</p>
+<p>The other thing we worked on is how many rounds of review and fixes a PR goes through before it can land. We spent a lot of time on that, and our <a href="https://claude.dev/blog/solving-code-review-at-anthropic/">October post</a> covers a lot of it.</p>
+<p>This was a two-way street. We changed our coding standards to be more clear about what we expect to help Claude get it right the first time, and we optimized the reviewer to give fewer, more useful comments.</p>
+<figure>Review rounds and time to land per PRRounds are pushes that followed review feedback. Time to land is from opened to merged. By week, 2026<figcaption><b>FIG B</b>95th percentile of review rounds per merged PR, and median hours from opening a PR to merging it, by week. Web and desktop, mobile and CLI repos, July 6 to November 8, 2026. The week of July 27 is interpolated</figcaption></figure>
+<p>The changes to the reviewer are part of the product. For example, Code Review skips drafts by default. It also gives feedback on the pattern, instead of on every instance of it. We also had Code Review focus on important issues rather than nits or pre-existing issues. And later rounds focus on the new changes, without reopening findings that were already closed.</p>
+<p>With fewer rounds, our engineers do not have to babysit a PR, or keep checking on what is blocking it. Ultimately, they wait less for a PR to land.</p>
+<h2>DECIDING WHAT NEEDS HUMAN REVIEW</h2>
+<figure>PRs merged, and the share with one human or fewerWeb and desktop, mobile and CLI repos together, 2026. PRs by day, share by week<figcaption><b>FIG C</b>Web and desktop, mobile and CLI repos, June 29 to November 8, 2026. Daily PR counts are approximate. One human or fewer counts a human author plus anyone who approved the final commit. The week of July 27 is interpolated. CLI moved into the web and desktop repo on November 4. Ends before changes started moving to another code host, where Approvals does not run</figcaption></figure>
+<p>Once we had metrics that convinced us Code Review was a good building block, the next question was: which changes are safe for us to land without additional humans looking at them, and which are not?</p>
+<p>Some background to keep in mind: we run an <a href="https://code.claude.com/docs/en/claude-security">additional security scan</a> on changes, which captures some of the deeper issues that are not typically caught by our bug finder. We also built a set of classifiers that identify the risk and the scope of impact of any change.</p>
+<p>Our first attempt was too complicated. We had a multi-vector decision tree. It looked at which files were risky, a general risk analysis, the change itself, the size of the change, and tried to use all of these to lead to a decision. The recall was fine. The problem was the precision: we were flagging too many safe changes as issues. It was too strict.</p>
+<p>What worked best, interestingly, was a much simpler solution. We describe our system: what kind of product it is, where the risks are, and where we feel the cost of fixing is high. And then we had a classifier ask the model to help us figure out if this change needs additional human input or not.</p>
+<p>Because we tuned and tested our classifiers on historic data, with a set held out, we had a lot of confidence before enabling any of this in production. We could run the same classifier on the PRs from the last year, and the output was a good indicator of what it would do.</p>
+<p>That allowed us to split changes into two sets, high risk and lower risk.</p>
+<p>For the lower risk ones we relied on our signals. If they are green, the change goes in with one human in the loop, which means it has been looked at by just one person. Usually that is the person who instructed Claude to build the change in the first place. Once all the signals are green, they look at the code, decide that it is safe to land, and click merge.</p>
+<p>We kept the other parts of the code so changes require two humans in the loop.</p>
+<h3>From one to zero</h3>
+<p>The next step was: how can we get review down to zero human approvals for the majority of the code? We started looking at where we were requiring human approvals, and why. Why did we have these risk levels?</p>
+<p>Some of it made sense. Some risks are inherent because of the scope of impact: anything that has to do with billing, handling user data, security, logging in, or managing credentials.</p>
+<p>Some of it is also compliance. Like many of our customers, we have industry regulations we must follow, and some paths always need a person.</p>
+<p>Our observation was that the vast majority of changes do not touch these parts. So we focused on everything else, and set out on a path to minimize human review time without raising the incident rate.</p>
+<p>Where the risk was low, we allowed it, <strong>while still having a monitor that goes off whenever our target metrics go off the rails.</strong> Where we couldn't make that decision, it got us to look at the design of the system. Why is this change riskier than we thought? Usually it meant that our design needed to be revisited.</p>
+<p>An example is the Claude Code CLI startup sequence. The cost of recovering from a crash on startup, before auto-update kicks in, is significantly higher than recovering from a bug later on.</p>
+<p>But loading most of our components in the startup path made other code risky too. Every exception in most of your code can result in a crash on startup.</p>
+<p>So the solution is to revisit the startup path, tie it down to the smallest set of pieces that are required to start the application, and handle exceptions normally after that. We embarked on some of these design changes, and that allowed us to isolate the risk into significantly smaller components.</p>
+<p>The other part that was helpful in getting us to more automated approvals was gaining user trust. Once we enabled Claude Approvals to allow PRs with zero human approvals, we still saw people requesting code reviews, and blocking their own changes until someone had reviewed them. What we learned is that the tools to enable the policy were only part of the puzzle.</p>
+<p>The rest was the team building trust in the system, and that took time. The next section on the outer loop explains how we built that trust.</p>
+<p>By early November, 96% of our changes across our web and desktop, mobile and CLI repos went in with one human or fewer, and about a third went in with no human review at all, where policy allows.</p>
+<h2>THE OUTER LOOP: CHECKING THAT QUALITY HOLDS</h2>
+<p>The most important questions in all of this are: how do we make sure that we are not causing degradation in quality, reliability, and user satisfaction? And how does that work over time?</p>
+<p>So we built a loop on top of our loop, as you can see below.</p>
+<figure>What happens after the merge decides what the next change needs<figcaption><b>FIG D</b>The outer loop</figcaption></figure>
+<p>Every day we look at data we care about: reliability, incidents, bugs, reverts, all of the outcomes I mentioned earlier. We use that data to guide our classifiers that decide what changes are safe to land without additional human oversight and what is not, and we keep iterating on them.</p>
+<p>We have established eval baselines that tell us when there is a problem. When there is, we go look at the problem and update our classifiers.</p>
+<figure>Reverts per 1,000 changes fell from 4.9 in June to 1.6 in OctoberMerged reverts per 1,000 merged changes, June to October 2026, with the number of changes merged<figcaption><b>FIG E</b>Web and desktop, mobile and CLI repos together. Fix-forwards are not counted as reverts</figcaption></figure>
+<p><strong>From June to October, the rate at which we revert changes went down by about two thirds, while we landed more than seven times as many changes.</strong></p>
+<p>Over the last three months, availability of the Claude chat API went from 99.76% to 99.988%, and the Claude Code API from 99.82% to 99.985%. A lot of work from a lot of teams went into that, but the key point is that landing more changes did not get in the way of that work.</p>
+<p>The outer loop is what allowed us to maintain the invariants around quality and user experience while we were optimizing our internal pipeline. It is also what built trust with our internal users.</p>
+<h2>LETTING TEAMS WRITE THEIR OWN POLICIES</h2>
+<p>We started with a single policy and a single set of classifiers that covered our web and desktop, mobile and CLI repos. Then we discovered that cross-cutting risk classification does not work, especially when the product is different, e.g. a CLI or a desktop app, an API or a backend service. It is either too strict or too loose.</p>
+<p>So we changed it. Now we have a default policy that covers most of our code. Projects and teams then override some of these risk classifications, based on what they ship and how they ship it. And since our central policy is still in place, we can ensure that changes to a policy or a classifier follow the same process across all projects.</p>
+<p>Having a system that lets us quickly define policies, per folder, per product, or for the whole org, was a great boon. It let teams build their own insights into their systems and decide their own policies.</p>
+<p>We have seen people build custom classifiers for:</p>
+<ul>
+<li><strong>Risk.</strong> How bad could it be if this change is wrong?</li>
+<li><strong>Architecture.</strong> What are the invariants that this system, or this part of it, needs to maintain?</li>
+<li><strong>Decisions.</strong> Is there a decision being made in this PR that needs a human?</li>
+<li><strong>Break glass.</strong> Is this PR part of an ongoing incident response? If so, we can relax some of the rules that apply before landing.</li>
+</ul>
+<p>It also lets us federate. Claude Approvals supports nested policy files, so there is no single policy that everybody has to abide by, but there is an existing default top-level policy.</p>
+<p>Our security team uses a variation of this that allows them to set Approval policies to get large swath of vulnerability fixes in quickly.</p>
+<p>This is helpful because without a way to quickly review and merge fixes, those fixes can stack up, and our engineering teams can get bogged down processing them.</p>
+<h2>FROM APPROVAL TO MERGE</h2>
+<p>Getting a PR approved is not the end of the process of course. The next step is to get from approval to merge.</p>
+<p>For that, we built a tool we call <a href="https://code.claude.com/docs/en/pr-steward">PR Steward</a>, now in beta. Its job is to get a PR ready to land without a human having to babysit it.</p>
+<p>If there is a merge conflict, it works on it for you. If a test failed, it works on it for you. It is designed not to approve or merge anything itself.</p>
+<p>It also coordinates around main. If main happens to be broken by a change, it waits until main is fixed and then updates the rest of the branches, instead of every branch trying to figure out how to fix it.</p>
+<p>And landing is only half of the story. Keeping main healthy and getting tens of thousands of changes a week out to production pushed us to optimize our land and release flows too. That is a big story by itself, and we will share how we did it in a follow-up post.</p>
+<h2>FOCUSING ON DEVELOPER EXPERIENCE AS AN EMPIRICAL PROBLEM</h2>
+<p>People trust the system to land changes, and they are involved when they have to do actual code review. Questions like: is this the right problem to solve? Is this the right approach? What are the constraints and the trade-offs?</p>
+<p>They do not have to go ask for code reviews, argue for some of these reviews, babysit the fixes until they are done, and keep waiting until tests are green to land. A lot of that process is now managed for them, when it is safe and when it makes sense.</p>
+<p>Here is what that looks like for claude.ai on the web:</p>
+<table><thead><tr><th>Median time</th><th>About three months ago</th><th>Early November</th></tr></thead><tbody><tr><td>Waiting for approval</td><td>5 hours</td><td>2 hours</td></tr><tr><td>Landing to production</td><td>11 hours</td><td>4 hours</td></tr><tr><td>First push to production</td><td>21 hours</td><td>8 hours</td></tr></tbody></table>
+<p>Approvals is one part of that. Continuous deployment and faster, more reliable review are in there too.</p>
+<p>We achieved these results in part by taking an empirical approach to the developer experience. We looked at the problem in terms of outcomes, and in terms of numbers.</p>
+<p>We are not trusting any single piece of the system to do everything, or to just work. We built confidence in these pieces by testing them through evals and tuning them against historic data. And then we make sure that every part has some sort of guard around it, so that we know the whole system is moving in the right direction.</p></article>
+
+  <p class="art-back"><a href="../../s/claude-dev/index.html">← claude.dev 목록으로</a></p>
+</main>
+<script>
+  document.getElementById("lang").addEventListener("click", function (e) {
+    var lang = e.target.dataset.lang;
+    if (!lang) return;
+    this.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === e.target); });
+    document.querySelectorAll(".lang-ko").forEach(function (n) { n.hidden = lang !== "ko"; });
+    document.querySelectorAll(".lang-en").forEach(function (n) { n.hidden = lang !== "en"; });
+  });
+</script>
+
+<footer class="foot">
+  <p>개인 학습을 위한 비공식 한국어 번역입니다. 모든 글의 저작권은 원저작자에게 있으며, 정확한 내용은 원문을 확인하시기 바랍니다.</p>
+  
+  
+</footer>
+</body>
+</html>
