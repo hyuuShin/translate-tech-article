@@ -141,6 +141,8 @@ img { max-width: 100%; height: auto; }
 .res a { font-weight: 600; text-decoration: none; }
 .res a:hover { text-decoration: underline; }
 .res span { font-size: 14px; color: var(--muted); }
+.res .res-host { font-size: 12px; }
+.res + .res-h { margin-top: 40px; }
 
 /* Article */
 .article { max-width: calc(var(--read) + 40px); }
