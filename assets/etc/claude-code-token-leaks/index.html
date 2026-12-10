@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Claude Code에서 토큰이 새는 열 가지 이유 · Etc</title>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body class="theme-hub">
+<nav class="hubbar"><a class="hubbar-home" href="../../../index.html">AI 아티클 한국어판</a><a href="../../../etc/index.html">Etc</a></nav>
+<main class="wrap article">
+<header class="art-head"><p class="art-crumb"><a href="../../../etc/index.html">Etc</a> / 에이전트</p>
+<h1>Claude Code에서 토큰이 새는 열 가지 이유</h1><p class="art-sum">Hanako의 X 게시물과 이미지 카드 10장 한국어 번역</p>
+<dl class="art-meta"><div><dt>작성자</dt><dd>Hanako (@hanakoxbt)</dd></div><div><dt>게시일</dt><dd>2026-12-04</dd></div><div><dt>원문</dt><dd><a href="https://x.com/hanakoxbt/status/2128603959220928733">X 게시물 보기</a></dd></div></dl><div class="lang-switch" id="lang">
+      <button class="on" data-lang="ko">한국어</button>
+      <button data-lang="en">English 원문</button>
+    </div></header>
+<article class="prose lang-ko">
+<section><h2>편집 메모 · Study</h2><p>모델명과 버전은 카드에 인쇄된 표기다. 아래 게시물과 카드의 수치 및 Anthropic 관련 표현은 원문 작성자의 주장이다.</p>
+<ul><li>"Anthropic 엔지니어가 공개했다"는 게시물의 주장은 근거가 없습니다. 카드 하단 표기로 보아 Anthropic 문서를 바탕으로 만든 2차 제작물로 보입니다. 로고도 "ANTHROP\C" 로 변형된 표기입니다.</li>
+<li>게시물은 "에이전트 워크플로 10개"라고 소개하지만 실제 카드는 "Claude Code 에서 토큰이 새는 10가지 원인과 해결법"입니다. 본문이 "page 05"라고 부른 hook 내용은 실제로 06장입니다.</li>
+<li>"99% 가 2% 만 쓴다", "4번 중 3번은 쉬운 호출", "5번 중 4번만 지켜진다", "3회 실행", "30줄" 등은 측정값이 아니라 홍보 문구 또는 경험칙입니다.</li>
+<li>인용된 같은 작성자의 X Article "Loops and Graphs" (8월 23일)와 댓글은 읽지 않았습니다.</li></ul></section>
+<section><h2>게시물 본문 · 한국어 번역</h2><p>세상에, 방금 Anthropic 엔지니어 한 명이 Claude Opus 5.5와 Sonnet 5.5에서 자기가 쓰는 에이전트 워크플로 열 개를 공개했다.</p>
+<p>이건 진짜 미친 듯이 값진 자료다.</p>
+<p>사람들의 99%는 Claude Code 역량의 2%만 쓴다는데… 이 열 가지가 나머지 98%를 열어 준다.</p>
+<p>코딩할 필요 없다. 그냥 붙여넣으면 된다. 걸리는 시간은 2분. 할 일은 이 열 장을 Claude Code에 보내는 것.</p>
+<p>내 눈길을 사로잡은 건 05쪽이다. 도구를 호출할 때마다 그 전에 코드로 훅이 실행된다. 규칙을 한 번 써 두면 말로 어떻게든 피해 갈 수가 없다.</p>
+<p>제발, 당신의 에이전트에 이걸 보내기 전에는 에이전트를 한 번 더 돌리지 마라.</p>
+<p>모두가 쓰기 시작하기 전에 얼른 가져가라.</p></section>
+<section><h2>한국어 요약 · Study 작성</h2><p>에이전트 비용은 대부분 모델 성능이 아니라 설정 습관에서 샌다. 매 턴 다시 전송되는 것(도구 설명, 붙여넣은 파일, CLAUDE.md)을 줄이고, 반드시 지켜야 하는 규칙은 프롬프트가 아니라 코드(hook)로 강제하며, 변경은 느낌이 아니라 점수로 판단한다.</p>
+<table><thead><tr><th>#</th><th>문제</th><th>왜 비용이 새는가</th><th>해결</th></tr></thead><tbody><tr><td>01</td><td>도구 과다</td><td>도구 40개의 설명이 매 호출마다 다시 전송되고, 비슷한 도구가 많을수록 잘못 고름</td><td>실제 호출된 도구만 남기고, 중복은 합치고, 오류 메시지가 사용법을 알려주게 함</td></tr>
+<tr><td>02</td><td>저장소 통째 붙여넣기</td><td>붙여넣은 내용은 세션 끝까지 남아 매 턴 다시 읽힘</td><td>내용이 아니라 경로와 질문을 주고, 에이전트가 직접 검색해 열게 함</td></tr>
+<tr><td>03</td><td>종료 조건 없음</td><td>"될 때까지 해"는 끝이 없고, 재시도마다 대화 전체를 다시 읽음</td><td>완료를 "종료 코드 0을 내는 명령"으로 정의하고 반복 횟수 상한을 둠</td></tr>
+<tr><td>04</td><td>고정 작업 재계획</td><td>매번 같은 순서를 모델이 다시 도출하며, 계획이 조금씩 달라져 실행 간 비교가 안 됨</td><td>순서는 고정 파이프라인으로 두고(단계당 1회 호출) 계획은 skill 로 저장</td></tr>
+<tr><td>05</td><td>모든 일에 Opus</td><td>실행의 대부분은 분류·포맷·추출·라우팅 같은 쉬운 일</td><td>분류·라우팅은 Haiku, 일반 작업은 Sonnet, Opus 는 점수가 떨어지는 곳만</td></tr>
+<tr><td>06</td><td>규칙을 부탁으로 작성</td><td>대문자 NEVER 도 결국 제안이라 몇 번에 한 번은 무시되고, 규칙 문단은 매 턴 비용</td><td>도구 호출 전 hook 으로 차단, 호출 후 hook 으로 포맷, 그 뒤 해당 문단 삭제</td></tr>
+<tr><td>07</td><td>서브에이전트의 원문 반환</td><td>4개 창 비용을 내고 그 전부를 다시 리드 창에 붙이는 셈</td><td>시작 전에 출력 형식을 정함: 요약 형태, 길이 상한, 내용 대신 경로</td></tr>
+<tr><td>08</td><td>캐시 깨뜨리기</td><td>맨 앞에 날짜·세션 ID·순서가 바뀌는 도구 목록이 있으면 뒤 전체가 매번 정가</td><td>안 바뀌는 것 → 세션별 → 턴별 순으로 배치하고 도구 순서를 고정</td></tr>
+<tr><td>09</td><td>CLAUDE.md 를 위키처럼 사용</td><td>매 세션 전체가 로드되고, 길수록 중요한 규칙이 묻힘</td><td>명령·컨벤션·필수 규칙 30줄만 남기고 나머지는 파일로 빼 경로로 참조</td></tr>
+<tr><td>10</td><td>느낌으로 튜닝</td><td>에이전트는 확률적이라 한 번 좋아 보인 변화는 대개 잡음</td><td>실제 작업 10~20개를 고정해 변경 전후 3회씩 실행, 성공률·토큰·턴을 함께 봄</td></tr></tbody></table></section>
+<h2>이미지 카드 · 한국어 번역</h2>
+<p>각 카드의 하단 문구는 “Claude Code cost guide · based on Anthropic docs”(Anthropic 문서를 바탕으로 한 Claude Code 비용 가이드)다. 아래 ‘카드의 원칙’은 카드에서 ‘ANTHROPIC · RULE’이라고 부르는 부분이다.</p>
+<section id="card-01">
+<h3>01. 도구가 너무 많다</h3>
+<p><strong>도구 40개가 세션마다, 호출할 때마다 따라온다.</strong> <small>(카드 표기: Sonnet 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQsUXWsAAOflZ?format=jpg&amp;name=large"><img src="img/01.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 01. 도구가 너무 많다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 01 · <a href="https://pbs.twimg.com/media/HYpQsUXWsAAOflZ?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>도구 설명은 호출할 때마다 다시 전송된다. 도구가 40개라면 모델은 매 턴 긴 설명을 읽고, 서로 헷갈리는 수많은 선택지 중 하나를 골라야 한다.</p>
+<ul>
+<li><strong>변경 전</strong> 도구 스키마 40개 → 모델이 추측 → 엉뚱한 도구</li>
+<li><strong>변경 후</strong> 도구 8개 → 선택이 명확함 → 올바른 호출</li>
+<li><strong>비용</strong> 매 호출마다 설명 전체가 따라온다. 기능이 비슷한 도구가 많으면 잘못 골라 호출한 뒤 다시 시도하는 횟수도 늘어난다.</li>
+<li><strong>원인</strong> 도구는 추가만 하고 지우지 않는다. 두 도구의 기능이 거의 같다. 하나를 뺐을 때의 영향을 측정하는 사람이 없다.</li>
+<li><strong>징후</strong> 에이전트가 엉뚱한 도구를 고른다. 아무 성과도 없는 호출이 생긴다. 첫 턴부터 입력이 방대하다.</li>
+<li><strong>해결 방법</strong> 실제로 사용한 도구만 남기고 비슷한 도구는 합친다. 오류 메시지를 읽으면 올바른 사용법을 알 수 있게 한다.</li>
+<li><strong>적용 사례</strong> MCP 서버 여섯 개 중 하나만 쓰는 경우, 지난달 작업에서 남은 도구, search·find·grep처럼 겹치는 도구, 한 번도 호출하지 않은 도구.</li>
+<li><strong>카드의 원칙</strong> 지난주에 에이전트가 실제로 호출한 도구를 세어 보라. 나머지는 매 턴 자리만 차지하며 비용을 발생시킨다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>내가 제공하는 도구를 전부 나열하고 각각 몇 번 호출됐는지 알려 줘. 제외할 도구를 제안하고 기능이 겹치는 도구는 합쳐 줘.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>01 Tool bloat — 40 tools, every call, every session. (Sonnet 5.5)</h4>
+<p>Every tool description is re-sent on every single call. Forty tools is not forty options, it is a wall of text in front of the model on every turn plus a much larger set of wrong choices to pick from.</p>
+<p>BEFORE: 40 tool schemas → model guesses → wrong tool</p>
+<p>AFTER: 8 tools → obvious pick → right call</p>
+<p>THE COST: "every call" (schemas re-sent) — The full description block rides along on every turn of the session, not once. / "bad picks" (more wrong turns) — More near-duplicate tools means more calls spent on the wrong one, then retried.</p>
+<p>WHY IT HAPPENS: 1 Tools get added and never removed. 2 Two tools do almost the same thing. 3 Nobody measures what removing one does.</p>
+<p>SYMPTOMS: the agent picks the wrong tool / calls that do nothing useful / the first turn is already huge</p>
+<p>THE FIX: cut to the tools it actually used / merge the near-duplicates / make error messages teach</p>
+<p>SHOWS UP IN: MCP sprawl (six servers, one is used) / Legacy tools (from a task last month) / Dupes (search vs find vs grep) / Dead tools (never called once)</p>
+<p>RULE: Count the tools the agent actually called last week. Everything else is paying rent on every turn for nothing.</p>
+<blockquote><p>List every tool I expose and how often it was called. Propose a cut list and merge the overlapping ones.</p></blockquote></div></details>
+</section>
+<section id="card-02">
+<h3>02. 저장소를 통째로 붙여넣는다</h3>
+<p><strong>필요하지도 않은 파일까지 건넨다.</strong> <small>(카드 표기: Sonnet 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQs7bWcAAxohU?format=jpg&amp;name=large"><img src="img/02.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 02. 저장소를 통째로 붙여넣는다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 02 · <a href="https://pbs.twimg.com/media/HYpQs7bWcAAxohU?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>저장소를 붙여넣으면 도움이 될 것 같지만, 카드에서는 이를 가장 비싼 습관으로 꼽는다. 에이전트는 직접 검색하고 파일을 열 수 있다. 실제로 여는 양은 사람이 붙여넣을 양의 일부에 불과하다.</p>
+<ul>
+<li><strong>변경 전</strong> 파일 30개 붙여넣기 → 방대한 컨텍스트 → 답이 묻힘</li>
+<li><strong>변경 후</strong> 붙여넣은 파일 0개 → 에이전트가 grep으로 검색 → 3개 열기</li>
+<li><strong>비용</strong> 사람은 관련 있을 법한 파일 30개를 넣지만 에이전트는 필요한 몇 개만 연다. 붙여넣은 내용은 세션 끝까지 남아 매 턴 다시 읽힌다.</li>
+<li><strong>원인</strong> 설명보다 붙여넣기가 빨라 보인다. 채팅만 하던 모델의 사용 습관이 남아 있다. 컨텍스트 사용량을 살펴보지 않는다.</li>
+<li><strong>징후</strong> 본격적인 작업 전에 컨텍스트가 찬다. 관련 없는 파일을 인용한다. 대화를 이어갈수록 답이 모호해진다.</li>
+<li><strong>해결 방법</strong> 파일 경로를 알려 주고 직접 검색해서 열게 한다. 붙여넣어야 한다면 필요한 코드 조각만 준다.</li>
+<li><strong>적용 사례</strong> 버그 보고에 모듈 전체를 넣거나, 리뷰에 diff와 파일 전문을 함께 넣는 경우. 온보딩에 문서 폴더 전체를 주거나 혹시 몰라 모든 YAML을 넣는 경우.</li>
+<li><strong>카드의 원칙</strong> 경로와 질문을 건네라. 파일이 필요하면 에이전트가 열어서 필요한 부분만 읽을 수 있다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>파일을 붙여넣으라고 하지 마. 저장소를 직접 검색해서 필요한 것만 열고, 어떤 파일을 열었는지 알려 줘.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>02 Repo dumping — Pasting files it never needed. (Sonnet 5.5)</h4>
+<p>Pasting the repo feels helpful and is the single most expensive habit there is. The agent can search and open files itself, and what it opens is a fraction of what you would have pasted.</p>
+<p>BEFORE: paste 30 files → huge window → buried answer</p>
+<p>AFTER: paste 0 files → agent greps → opens 3</p>
+<p>THE COST: "30 vs 3" (files in context) — You paste what might matter. It opens what does, which is usually a handful. / "every turn" (the dump persists) — A paste sits in the window for the rest of the session, re-read on every turn.</p>
+<p>WHY IT HAPPENS: 1 Pasting feels faster than explaining. 2 Old habits from chat-only models. 3 Nobody watches the context meter.</p>
+<p>SYMPTOMS: context fills before real work / it quotes irrelevant files / answers get vaguer as you go</p>
+<p>THE FIX: give paths, not contents / let it search and open / paste only the exact snippet</p>
+<p>SHOWS UP IN: Bug reports (the whole module pasted) / Reviews (full diff plus full files) / Onboarding (dumping the docs folder) / Configs (every yaml, just in case)</p>
+<p>RULE: Give the agent a path and a question, never a wall. If it needs the file it will open it, and only the part it needs.</p>
+<blockquote><p>Don't make me paste files. Search the repo yourself, open only what you need, and tell me which files you opened.</p></blockquote></div></details>
+</section>
+<section id="card-03">
+<h3>03. 종료 조건이 없다</h3>
+<p><strong>출구 없는 반복문은 그대로 청구서가 된다.</strong> <small>(카드 표기: Sonnet 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQtjvXAAAX77I?format=jpg&amp;name=large"><img src="img/03.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 03. 종료 조건이 없다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 03 · <a href="https://pbs.twimg.com/media/HYpQtjvXAAAX77I?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>무엇이 정답인지 정하지 않고 맞을 때까지 계속하라고 하면 에이전트는 계속한다. 요란하게 실패하는 대신 같은 세 군데를 고쳐 가며 조용히 비용을 쌓는다.</p>
+<ul>
+<li><strong>변경 전</strong> 실행 → 틀려 보임 → 다시 실행 → 끝없이 반복</li>
+<li><strong>변경 후</strong> 실행 → 검사 명령이 코드 0으로 종료 → 중단</li>
+<li><strong>비용</strong> 프롬프트에 종료 시점이 없으면 반복 횟수의 상한은 사용자의 인내심이다. 매번 대화 전체를 다시 읽으므로 여섯 번째 시도는 첫 번째보다 비싸다.</li>
+<li><strong>원인</strong> 완료 상태를 말로만 설명한다. 재시도 한도를 주지 않는다. 작업을 수행한 모델이 성공 여부도 판단한다.</li>
+<li><strong>징후</strong> 같은 수정을 세 번 되풀이한다. 테스트가 실패했는데 성공했다고 한다. 오래 실행해도 diff가 없다.</li>
+<li><strong>해결 방법</strong> 완료 여부를 확인할 명령을 정하고 반복 횟수에 상한을 둔다. 도구로 결과를 판정한다.</li>
+<li><strong>적용 사례</strong> 간헐적으로 실패하는 테스트를 계속 고치거나, 리팩터링한 코드를 또 고치는 경우. 조사할 자료를 하나씩 더 찾거나, 디버깅 가설을 말만 바꿔 되풀이하는 경우.</li>
+<li><strong>카드의 원칙</strong> 검사 명령의 종료 코드가 0이면 완료다. 반복 횟수에도 한도를 둬라. 그런 명령을 쓸 수 없다면 아직 반복 실행할 준비가 되지 않았다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>시작하기 전에 완료를 입증할 명령과 최대 반복 횟수를 밝혀 줘. 명령이 성공하거나 횟수 한도에 이르면 멈춰.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>03 No stop condition — A loop with no exit is a bill. (Sonnet 5.5)</h4>
+<p>An agent told to keep going until it is right, with nothing defining right, will keep going. The run does not fail loudly, it just quietly bills you while circling the same three edits.</p>
+<p>BEFORE: run → looks wrong → run again → forever</p>
+<p>AFTER: run → check exits 0 → stop</p>
+<p>THE COST: "unbounded" (rounds) — Nothing in the prompt tells it when to stop, so the ceiling is your patience. / "full window" (re-read, each round) — Every retry re-reads the whole conversation, so round six costs more than round one.</p>
+<p>WHY IT HAPPENS: 1 Done is described in words, not code. 2 No cap on retries was given. 3 Success is judged by the same model.</p>
+<p>SYMPTOMS: the same fix, three times over / it declares victory on red tests / long runs with no diff</p>
+<p>THE FIX: define done as a command / cap the rounds hard / grade with a tool, not a vibe</p>
+<p>SHOWS UP IN: Test fixing (loops on a flaky test) / Refactors (rewrites the rewrite) / Research (keeps finding one more) / Debugging (same theory, new words)</p>
+<p>RULE: Done is a command that exits 0, plus a round cap. If you cannot write that command, the task is not ready to be looped.</p>
+<blockquote><p>Before you start: state the command that proves this is done and the max rounds. Stop at either.</p></blockquote></div></details>
+</section>
+<section id="card-04">
+<h3>04. 정해진 일을 다시 계획한다</h3>
+<p><strong>이미 내린 결정을 또 내린다.</strong> <small>(카드 표기: Haiku 5.5, Sonnet 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQwFyXUAA8bVM?format=jpg&amp;name=large"><img src="img/04.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 04. 정해진 일을 다시 계획한다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 04 · <a href="https://pbs.twimg.com/media/HYpQwFyXUAA8bVM?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>단계가 늘 같은데도 매번 모델이 순서를 도출하면 이미 내린 결정에 다시 비용을 낸다. 순서를 코드에 고정하고 각 단계의 작업에 토큰을 써라.</p>
+<ul>
+<li><strong>변경 전</strong> 계획 → 작업 → 계획 → 작업</li>
+<li><strong>변경 후</strong> 한 번 계획 → 작업 → 작업 → 작업</li>
+<li><strong>비용</strong> 실행할 때마다 석 달간 그대로인 순서를 다시 찾는 데 돈을 쓴다. 계획이 조금씩 달라지면 실행 결과를 서로 비교하기 어렵다.</li>
+<li><strong>원인</strong> 프롬프트 하나가 파이프라인으로 커졌다. 단계를 적어 놓지 않았다. 어쨌든 돌아가니 아무도 살펴보지 않는다.</li>
+<li><strong>징후</strong> 매번 똑같은 계획을 세운다. 출력 형식은 계속 달라진다. 전체 시간의 첫 3분의 1이 계획에 쓰인다.</li>
+<li><strong>해결 방법</strong> 고정 순서를 코드에 넣고 단계당 한 번 호출한다. 계획은 스킬로 저장한다.</li>
+<li><strong>적용 사례</strong> ETL의 추출·정제·적재, 늘 다섯 단계를 거치는 릴리스 노트, 같은 체크리스트를 쓰는 온보딩, 자료 수집·검증·작성 순으로 만드는 보고서.</li>
+<li><strong>카드의 원칙</strong> 순서가 바뀌지 않는다면 파이프라인으로 만들어라. 모델은 각 단계 안에서 필요한 판단에 집중하게 한다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>이 단계들의 순서는 늘 같아. 단계마다 한 번씩 호출하는 고정 파이프라인으로 작성하고 매번 다시 계획하지 마.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>04 Re-planning fixed work — Deciding what you already decided. (Haiku 5.5, Sonnet 5.5)</h4>
+<p>If the steps are the same every time, letting the model re-derive them is paying for a decision you already made. Hardcode the order and spend the tokens on the work inside each step.</p>
+<p>BEFORE: plan → step → plan → step</p>
+<p>AFTER: plan once → step → step → step</p>
+<p>THE COST: "every run" (the same plan) — You pay to rediscover an order that has not changed in three months. / "drift" (order changes) — A re-derived plan is a slightly different plan, so runs stop being comparable.</p>
+<p>WHY IT HAPPENS: 1 One prompt grew into a pipeline. 2 Nobody wrote the steps down. 3 It works, so nobody looks.</p>
+<p>SYMPTOMS: identical plans, every run / output shape keeps shifting / the first third is planning</p>
+<p>THE FIX: hardcode the fixed order / one call per stage / save the plan as a skill</p>
+<p>SHOWS UP IN: ETL (extract, clean, load) / Release notes (same five steps) / Onboarding (the same checklist) / Reports (pull, verify, write)</p>
+<p>RULE: If the order never changes, it is a pipeline, not a decision. Let the model think inside the steps, not about them.</p>
+<blockquote><p>These steps never change. Write them as a fixed pipeline, one call per stage, and stop re-planning them.</p></blockquote></div></details>
+</section>
+<section id="card-05">
+<h3>05. 모든 일에 Opus를 쓴다</h3>
+<p><strong>최상위 모델에 로그 한 줄을 읽힌다.</strong> <small>(카드 표기: Opus 5.5, Haiku 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQxUkWQAAF86G?format=jpg&amp;name=large"><img src="img/05.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 05. 모든 일에 Opus를 쓴다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 05 · <a href="https://pbs.twimg.com/media/HYpQxUkWQAAF86G?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>에이전트 실행에서 어려운 일은 일부다. 분류·서식 정리·추출·라우팅은 작은 모델도 정확히 해내는데, 이런 일까지 가장 큰 모델에 보내면 눈에 띄지 않게 지출이 늘어난다.</p>
+<ul>
+<li><strong>변경 전</strong> Opus로 분류 → Opus로 조회 → Opus로 작성</li>
+<li><strong>변경 후</strong> Haiku로 분류 → Sonnet으로 조회 → Opus로 작성</li>
+<li><strong>비용</strong> 카드는 호출 네 번 중 세 번이 쉽다고 표현한다. 대부분은 라우팅과 서식 정리인데도, 문의가 결제 문제인지 버그인지 한 단어로 답하는 데 최상위 요금을 낸다.</li>
+<li><strong>원인</strong> 처음에 모델 하나를 지정하고 잊는다. 섞어 쓰면 일이 늘 것 같다. 저렴한 모델의 성능을 재 보지 않았다.</li>
+<li><strong>징후</strong> 처리량만큼 요금이 늘어난다. 사소한 단계도 느리다. 모든 호출에 같은 모델을 쓴다.</li>
+<li><strong>해결 방법</strong> 분류와 라우팅은 Haiku, 일반 작업은 Sonnet으로 처리한다. 그 모델로 실패하는 곳에만 Opus를 쓴다.</li>
+<li><strong>적용 사례</strong> 문의 분류는 Haiku로 처리하고, 추출은 스키마를 받아 JSON을 내보낸다. 요약은 조각별로 만든 뒤 합치고, 계획 수립은 Opus에 맡긴다.</li>
+<li><strong>카드의 원칙</strong> 가장 저렴한 모델부터 시험하고 측정하라. 막연히 위험해 보이는 곳을 고르지 말고 실제 점수가 떨어지는 곳에서 등급을 올려라.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>내 파이프라인을 난이도별로 나눠 줘. 분류와 추출은 Haiku에 맡기고 점수가 떨어지는 곳에만 Opus를 남겨 줘.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>05 Opus for everything — A frontier model reading a log line. (Opus 5.5, Haiku 5.5)</h4>
+<p>Most of an agent run is not hard. Classifying, formatting, extracting and routing are jobs a small model finishes correctly, and sending them to the largest model is the quietest overspend there is.</p>
+<p>BEFORE: Opus: classify → Opus: fetch → Opus: write</p>
+<p>AFTER: Haiku: classify → Sonnet: fetch → Opus: write</p>
+<p>THE COST: "3 of 4" (calls are easy) — Most steps in a run are routing and formatting, not reasoning. / "top tier" (for a one-word answer) — You pay frontier rates to decide whether a ticket is billing or a bug.</p>
+<p>WHY IT HAPPENS: 1 One model is set at the top and forgotten. 2 Mixing models feels like extra work. 3 Nobody measured the cheap one.</p>
+<p>SYMPTOMS: the bill scales with volume / trivial steps feel slow / same model on every call</p>
+<p>THE FIX: Haiku for classify and route / Sonnet for the normal work / Opus only where it fails</p>
+<p>SHOWS UP IN: Triage (Haiku does it fine) / Extraction (schema in, JSON out) / Summaries (per-chunk, then merge) / Planning (this is the Opus job)</p>
+<p>RULE: Try the task on the cheapest model first and measure. Move up only where the score actually drops, not where it feels risky.</p>
+<blockquote><p>Split my pipeline by difficulty. Put classify and extract on Haiku and keep Opus only where the score drops.</p></blockquote></div></details>
+</section>
+<section id="card-06">
+<h3>06. 규칙을 부탁으로 적는다</h3>
+<p><strong>정중한 요청의 형태로 작성한 규칙.</strong> <small>(카드 표기: Haiku 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQyUIW0AACMhy?format=jpg&amp;name=large"><img src="img/06.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 06. 규칙을 부탁으로 적는다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 06 · <a href="https://pbs.twimg.com/media/HYpQyUIW0AACMhy?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>NEVER를 대문자로 써도 제안에 머문다. 반드시 매번 성립해야 하는 조건은 도구 호출 전에 실행되는 코드에 담아라. 그러면 모델이 판단을 뒤집거나 말로 예외를 만들 여지가 없다.</p>
+<ul>
+<li><strong>변경 전</strong> 프롬프트로 “제발 하지 마” → 모델이 판단 → 결국 실행</li>
+<li><strong>변경 후</strong> 훅이 차단 → 판단할 필요 없음 → 실행 불가</li>
+<li><strong>비용</strong> 설득으로 지키는 규칙은 대체로 통하지만 N번 중 한 번은 무시된다. 규칙 문단은 세션마다 다시 보내고 매 턴 컨텍스트 비용을 낸다.</li>
+<li><strong>원인</strong> 프롬프트 한 줄이 더 빨리 써진다. 훅을 만들려면 인프라 작업처럼 느껴진다. 실패하기 전까지는 대체로 잘 돌아간다.</li>
+<li><strong>징후</strong> 다섯 번 중 네 번만 규칙을 지킨다. CLAUDE.md에 같은 주의를 되풀이해 적는다. 비밀 정보가 로그에 남는다.</li>
+<li><strong>해결 방법</strong> 사전 훅으로 호출을 차단하고 사후 훅으로 수정 내용의 형식을 정리한다. 훅으로 옮긴 규칙 문단은 삭제한다.</li>
+<li><strong>적용 사례</strong> .env 읽기 금지, 운영 경로 쓰기 전 승인, 수정할 때마다 린트 실행, 감사를 위한 모든 도구 호출 기록.</li>
+<li><strong>카드의 원칙</strong> 한 번만 어겨도 일주일을 망칠 규칙은 훅으로 만들어라. 프롬프트는 설득하고 훅은 강제한다. 새벽 세 시에도 통하는 쪽은 훅이다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>내 CLAUDE.md에서 NEVER와 ALWAYS가 들어간 줄을 전부 찾아 줘. 중요한 규칙은 훅으로 옮긴 뒤 해당 줄을 지워 줘.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>06 Asking nicely — Rules written as polite requests. (Haiku 5.5)</h4>
+<p>NEVER in all caps is still a suggestion. Anything that must be true every single time belongs in code that runs before the tool call, where there is no judgment to override and nothing to argue with.</p>
+<p>BEFORE: prompt: please don't → model decides → it did</p>
+<p>AFTER: hook: blocked → no decision → it cannot</p>
+<p>THE COST: "1 in N" (runs ignore it) — A rule enforced by persuasion holds most of the time, which is the problem. / "re-sent" (every session) — The paragraph of rules is context you pay for on every turn, forever.</p>
+<p>WHY IT HAPPENS: 1 A prompt line is faster to write. 2 Hooks feel like infrastructure. 3 It mostly works, until it doesn't.</p>
+<p>SYMPTOMS: rules obeyed four times in five / the same scolding in CLAUDE.md / a secret made it into a log</p>
+<p>THE FIX: pre-hook blocks the call / post-hook formats the edit / delete the paragraph after</p>
+<p>SHOWS UP IN: Secrets (.env must never be read) / Prod paths (writes that need a gate) / Formatting (lint after every edit) / Audit (log every tool call)</p>
+<p>RULE: If a violation would ruin your week, it is a hook. Prompts persuade, hooks enforce, and only one of them holds at 3am.</p>
+<blockquote><p>Find every NEVER and ALWAYS line in my CLAUDE.md and turn the ones that matter into hooks, then delete the lines.</p></blockquote></div></details>
+</section>
+<section id="card-07">
+<h3>07. 서브에이전트가 원문을 통째로 돌려준다</h3>
+<p><strong>읽은 자료를 그대로 넘긴다.</strong> <small>(카드 표기: Opus 5.5, Sonnet 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQzmCWIAAxdO7?format=jpg&amp;name=large"><img src="img/07.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 07. 서브에이전트가 원문을 통째로 돌려준다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 07 · <a href="https://pbs.twimg.com/media/HYpQzmCWIAAxdO7?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>병렬 분담이 주 에이전트의 컨텍스트를 아껴 주려면 요약이 돌아와야 한다. 각자 읽은 모든 것을 보내면 네 개의 창에 이미 비용을 내고 그 네 개를 다섯 번째 창에 다시 붙이는 셈이다.</p>
+<ul>
+<li><strong>변경 전</strong> 서브에이전트 4개 → 원문 묶음 4개 → 주 에이전트의 창이 가득 참</li>
+<li><strong>변경 후</strong> 서브에이전트 4개 → 요약 4개 → 주 에이전트의 컨텍스트가 작게 유지됨</li>
+<li><strong>비용</strong> 네 개의 창에서 병렬로 작업한 비용에 더해 결과 전체를 가져오는 비용까지 낸다. 최악의 경우 일을 나누기 전보다 주 에이전트의 컨텍스트가 커진다.</li>
+<li><strong>원인</strong> 결과물의 형식을 지정하지 않았다. 요약하면 세부 정보를 잃을 것 같다. 주 에이전트가 전부 달라고 한다.</li>
+<li><strong>징후</strong> 주 에이전트의 창이 결국 가득 찬다. 여러 에이전트가 같은 발견을 보고한다. 결과를 합치는 단계가 가장 느리다.</li>
+<li><strong>해결 방법</strong> 요약 형식을 정하고 에이전트별 길이를 제한한다. 파일은 경로만 남긴다.</li>
+<li><strong>적용 사례</strong> 코드베이스 탐색은 모듈별 요약, 조사는 조사 결과, 감사는 위반 사항, 버그 추적은 가설과 근거가 있는 줄을 돌려준다.</li>
+<li><strong>카드의 원칙</strong> 시작 전에 결과물의 형식과 길이 한도를 정하고 파일은 경로로 주라고 하라. 그러지 않으면 모든 자료가 돌아온다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>각 서브에이전트는 발견 사항, 근거, 파일 경로를 최대 10줄로 보고해. 요약에 파일 본문을 넣지 마.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>07 Raw context back — Subagents handing back dumps. (Opus 5.5, Sonnet 5.5)</h4>
+<p>Fan-out saves the lead's window only if what comes back is a summary. If each subagent returns everything it read, you have paid for four windows and then pasted all four into the fifth.</p>
+<p>BEFORE: 4 subagents → 4 full dumps → lead window full</p>
+<p>AFTER: 4 subagents → 4 summaries → lead stays small</p>
+<p>THE COST: "4 windows" (then merged) — You pay for the parallel work and then pay again to carry it all back. / "worst case" (bigger window) — Done wrong, fan-out ends with more context in the lead than you started with.</p>
+<p>WHY IT HAPPENS: 1 No output contract was given. 2 Summarising feels like losing detail. 3 The lead asks for everything.</p>
+<p>SYMPTOMS: the lead fills up anyway / duplicate findings across agents / merge step is the slow one</p>
+<p>THE FIX: demand a fixed summary shape / cap the length per agent / keep paths, drop contents</p>
+<p>SHOWS UP IN: Codebase recon (one summary per module) / Research (findings, not pages) / Audits (violations, not files) / Bug hunts (theory plus evidence line)</p>
+<p>RULE: Give subagents an output contract before they start. Summary shape, length cap, paths not contents, or they will hand back the world.</p>
+<blockquote><p>Each subagent returns at most 10 lines: finding, evidence, file paths. No file contents in the summary.</p></blockquote></div></details>
+</section>
+<section id="card-08">
+<h3>08. 캐시가 매번 깨진다</h3>
+<p><strong>앞부분이 바뀌면 매번 정가를 낸다.</strong> <small>(카드 표기: Sonnet 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQ02aXUAA03Jh?format=jpg&amp;name=large"><img src="img/08.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 08. 캐시가 매번 깨진다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 08 · <a href="https://pbs.twimg.com/media/HYpQ02aXUAA03Jh?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>캐시는 입력의 앞부분이 일정할 때 작동한다. 맨 앞에 날짜, 세션 ID, 순서가 바뀌는 도구 목록을 넣으면 모든 호출이 새 입력처럼 보여, 뒤에 붙은 긴 고정 프롬프트 값까지 매번 다시 낸다.</p>
+<ul>
+<li><strong>변경 전</strong> 타임스탬프부터 배치 → 앞부분 변경 → 정가</li>
+<li><strong>변경 후</strong> 앞부분 고정 → 캐시 적중 → 비용이 일부로 줄어듦</li>
+<li><strong>비용</strong> 맨 앞 토큰 하나가 달라지면 그 뒤에서 캐시를 재사용할 수 없어 매번 전부 읽는다. 대개 입력의 큰 부분을 차지하는 시스템 프롬프트·도구·프로젝트 규칙은 고정 내용이다.</li>
+<li><strong>원인</strong> 최신성을 표시하려고 타임스탬프를 붙인다. 도구 순서가 매번 달라진다. 동적 컨텍스트를 먼저 배치한다.</li>
+<li><strong>징후</strong> 같은 세션을 반복해도 비용이 그대로다. 첫 턴 이후에도 저렴해지지 않는다. 긴 프롬프트는 계속 비싸다.</li>
+<li><strong>해결 방법</strong> 고정 내용을 위에, 자주 바뀌는 내용을 아래에 놓고 도구 순서를 고정한다.</li>
+<li><strong>적용 사례</strong> 시스템 프롬프트 맨 앞의 날짜, 정렬 순서가 필요한 도구 목록, 캐싱할 수 있는 고정 프로젝트 규칙, 매번 바이트 단위까지 동일한 긴 문서.</li>
+<li><strong>카드의 원칙</strong> 변경 빈도에 따라 정렬하라. 불변 내용을 처음에, 세션별 내용을 그다음에, 턴별 내용을 마지막에 두고 도구 순서는 항상 같게 한다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>첫 번째 동적 토큰 앞의 내용이 절대 변하지 않게 내 프롬프트 순서를 바꿔 줘. 도구 목록도 항상 같은 순서로 정렬해 줘.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>08 Cache busting — A moving prefix pays full price. (Sonnet 5.5)</h4>
+<p>Caching works on a stable prefix. Put the date, a session id or a shuffled tool list at the top and every call looks new, so the long stable part of your prompt is re-paid on every turn.</p>
+<p>BEFORE: timestamp first → prefix changed → full price</p>
+<p>AFTER: stable prefix → cache hit → fraction</p>
+<p>THE COST: "full re-read" (every call) — One changing token at the top invalidates everything after it. / "the big half" (is the stable half) — System prompt, tools and project rules are usually most of the input.</p>
+<p>WHY IT HAPPENS: 1 A timestamp is added for freshness. 2 Tool order is not deterministic. 3 Dynamic context is placed first.</p>
+<p>SYMPTOMS: identical sessions cost the same / no cheap turns after the first / long prompts stay expensive</p>
+<p>THE FIX: stable content at the top / volatile context at the bottom / fix the tool order</p>
+<p>SHOWS UP IN: System prompts (never put the date first) / Tool lists (sort them deterministically) / Project rules (static, so cache them) / Long docs (same bytes every run)</p>
+<p>RULE: Order the prompt by how often it changes. Never-changing first, per-session next, per-turn last, and keep tool order deterministic.</p>
+<blockquote><p>Reorder my prompt so nothing above the first dynamic token ever changes, and sort the tool list deterministically.</p></blockquote></div></details>
+</section>
+<section id="card-09">
+<h3>09. CLAUDE.md를 위키처럼 쓴다</h3>
+<p><strong>세션마다 불러오는 400줄짜리 파일.</strong> <small>(카드 표기: Sonnet 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQ19lWgAAfOxT?format=jpg&amp;name=large"><img src="img/09.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 09. CLAUDE.md를 위키처럼 쓴다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 09 · <a href="https://pbs.twimg.com/media/HYpQ19lWgAAfOxT?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>CLAUDE.md는 세션 시작 전에 읽히므로 파일 길이가 반복 비용으로 돌아온다. 길어지면 품질도 떨어진다. 정작 중요한 규칙 세 개가 중요하지 않은 규칙 300개 속에 묻힌다.</p>
+<ul>
+<li><strong>변경 전</strong> 400줄 → 매 세션 로드 → 대부분 무시</li>
+<li><strong>변경 후</strong> 30줄 → 매 세션 로드 → 필요한 파일만 그때 열기</li>
+<li><strong>비용</strong> 시작할 때마다 전문을 읽으므로 길이에 따른 비용을 계속 낸다. 줄 수가 늘수록 각 규칙이 실제 행동에 미치는 영향은 작아진다.</li>
+<li><strong>원인</strong> 문제가 생길 때마다 수정 사항을 덧붙인다. 지우는 내용은 없다. 문서를 통째로 붙여넣는다.</li>
+<li><strong>징후</strong> 써 둔 규칙을 놓친다. 파일이 계속 커진다. 절반은 낡은 내용이다.</li>
+<li><strong>해결 방법</strong> 명령·작업 관례·필수 규칙만 남긴다. 세부 내용은 필요할 때 열 파일로 옮기고, 특정한 경우에만 성립하는 문장은 삭제한다.</li>
+<li><strong>적용 사례</strong> 아키텍처 문서는 링크로 연결하고 API 참조는 필요할 때 연다. 일회성 수정이나 사라진 모듈의 오래된 규칙을 살핀다.</li>
+<li><strong>카드의 원칙</strong> 매 세션 성립하는 내용만 CLAUDE.md에 둬라. 나머지는 파일 경로를 적어 필요할 때 열게 하라.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>내 CLAUDE.md를 명령·작업 관례·필수 규칙만 담아 30줄로 줄여 줘. 나머지는 다른 파일로 옮기고 경로로 참조해 줘.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>09 CLAUDE.md as a wiki — A 400-line file in every session. (Sonnet 5.5)</h4>
+<p>CLAUDE.md is loaded before every session, so it is the only file where length is a recurring charge. A long one is also a worse one: the three rules that matter are buried in three hundred that do not.</p>
+<p>BEFORE: 400 lines → every session → mostly ignored</p>
+<p>AFTER: 30 lines → every session → files on demand</p>
+<p>THE COST: "every session" (loaded in full) — Length here is not paid once, it is paid every time you start. / "buried" (rules get ignored) — The more lines it has, the less any single line changes behaviour.</p>
+<p>WHY IT HAPPENS: 1 Every correction gets appended. 2 Nothing is ever deleted. 3 Docs get pasted in whole.</p>
+<p>SYMPTOMS: it misses rules you wrote / the file keeps growing / half of it is out of date</p>
+<p>THE FIX: commands, conventions, hard rules / detail moves to files it opens / delete anything only sometimes true</p>
+<p>SHOWS UP IN: Architecture docs (link, do not paste) / API references (on demand, not always) / One-off fixes (they are not rules) / Stale rules (from a dead module)</p>
+<p>RULE: If a line is not true every session, it does not belong in CLAUDE.md. Point at the file instead and let it open it when it matters.</p>
+<blockquote><p>Cut my CLAUDE.md to 30 lines: commands, conventions, hard rules. Move the rest into files and reference them by path.</p></blockquote></div></details>
+</section>
+<section id="card-10">
+<h3>10. 감으로 설정을 조정한다</h3>
+<p><strong>점수 없이 설정을 바꾼다.</strong> <small>(카드 표기: Opus 5.5)</small></p>
+<figure><a href="https://pbs.twimg.com/media/HYpQ2yXXYAAxD8j?format=jpg&amp;name=large"><img src="img/10.jpg" style="width:min(100%, 505px);height:auto" width="1009" height="2048" loading="lazy" alt="카드 10. 감으로 설정을 조정한다. 아래에 카드 전문 번역이 이어진다."></a><figcaption>카드 10 · <a href="https://pbs.twimg.com/media/HYpQ2yXXYAAxD8j?format=jpg&amp;name=large">원본 이미지 보기</a></figcaption></figure>
+<p>에이전트의 결과에는 무작위성이 있어 한 번 좋아 보인 변화는 흔히 잡음이다. 실제 작업을 고정하고 세 번씩 실행하지 않으면 설정을 조정해도 무엇이 나아졌는지 알 수 없다.</p>
+<ul>
+<li><strong>변경 전</strong> 수정 → 나아진 느낌 → 배포</li>
+<li><strong>변경 후</strong> 수정 → 고정 작업 세트 실행 → 유지 또는 되돌리기</li>
+<li><strong>비용</strong> 카드는 잡음을 가려내려면 세 번 실행하라고 권한다. 한 번 잘된 결과로 변경의 효과를 입증할 수는 없다. 측정하지 않은 변경이 쌓이면 조금씩 나빠져도 한참 뒤에야 알아차린다.</li>
+<li><strong>원인</strong> 작업 세트 실행을 번거롭게 여긴다. 올바른 결과를 적어 둔 적이 없다. 지난번 변경도 좋아 보였다.</li>
+<li><strong>징후</strong> 무엇이 개선됐는지 말할 수 없다. 감으로 변경을 되돌린다. 어제의 프롬프트가 더 나았다.</li>
+<li><strong>해결 방법</strong> 실제 작업 10~20개를 고정한다. 변경 전후에 각각 세 번 실행한다. 점수를 개선하는 변경만 남긴다.</li>
+<li><strong>적용 사례</strong> 같은 세트로 프롬프트 A/B 비교, 도구 제거의 영향 확인, 모델 교체 효과 측정, 훅 변경 후 턴 수와 토큰 수 추적.</li>
+<li><strong>카드의 원칙</strong> 성공률·토큰 수·턴 수를 함께 평가하라. 성공률이 올라도 토큰이 두 배로 늘었다면 무엇을 얻고 무엇을 지불했는지 따져야 한다.</li>
+</ul><h4>따라 해 볼 프롬프트</h4><blockquote><p>내 실제 작업 15개를 변경 전후에 각각 세 번씩 실행하고 성공률·토큰 수·턴 수를 보고해 줘.</p></blockquote>
+<details><summary>카드 영문 전사</summary><div lang="en"><h4>10 Vibes tuning — Changing the setup with no score. (Opus 5.5)</h4>
+<p>Agents are stochastic, so a change that looks better once is usually noise. Without a fixed set of real tasks and three runs, you are not tuning your setup, you are taking a walk through it.</p>
+<p>BEFORE: tweak → feels better → ship</p>
+<p>AFTER: tweak → run the set → keep or revert</p>
+<p>THE COST: "3 runs" (to beat noise) — A single good run proves nothing about a change you are about to keep. / "drift" (worse, slowly) — Each unmeasured tweak can cost a little, and nothing tells you until it is bad.</p>
+<p>WHY IT HAPPENS: 1 Running a set feels like overhead. 2 No known-good outcomes written down. 3 The last change felt good too.</p>
+<p>SYMPTOMS: nobody can say if it improved / changes get reverted by feel / yesterday's prompt was better</p>
+<p>THE FIX: 10-20 real tasks, fixed / run before and after, 3x / keep only what moves the score</p>
+<p>SHOWS UP IN: Prompt edits (A/B on one set) / Tool cuts (does removing it hurt?) / Model swaps (measured, not guessed) / Hook changes (watch turns and tokens)</p>
+<p>RULE: Score success, tokens and turns together. A change that raises success while doubling tokens is a trade, not a win.</p>
+<blockquote><p>Run my 15 real tasks before and after this change, 3 runs each, and report success, tokens and turns.</p></blockquote></div></details>
+</section>
+<p class="art-back"><a href="../../../etc/index.html">← Etc 목록으로</a></p></article><article class="prose lang-en" hidden lang="en"><p>holy f*ck... an Anthropic engineer just dropped 10 of his personal agentic workflows for Claude Opus 5.5 and Sonnet 5.5</p><p>this is pure f*cking gold</p><p>99% of people use Claude Code at 2% of its power... these 10 unlock the other 98%</p><p>No coding. Just paste.<br>Time needed: 2 minutes<br>Actions: send the 10 pages to Claude Code</p><p>the one that got me: page 05. a hook fires before every tool call, in code, so a rule you write once can never be talked past</p><p>I am begging you, don&#x27;t run another agent until you&#x27;ve sent this to yours.</p><p>Steal this before everyone starts using it:</p><section><img src="img/01.jpg" width="505" loading="lazy" alt="Card 1"><div lang="en"><h4>01 Tool bloat — 40 tools, every call, every session. (Sonnet 5.5)</h4>
+<p>Every tool description is re-sent on every single call. Forty tools is not forty options, it is a wall of text in front of the model on every turn plus a much larger set of wrong choices to pick from.</p>
+<p>BEFORE: 40 tool schemas → model guesses → wrong tool</p>
+<p>AFTER: 8 tools → obvious pick → right call</p>
+<p>THE COST: "every call" (schemas re-sent) — The full description block rides along on every turn of the session, not once. / "bad picks" (more wrong turns) — More near-duplicate tools means more calls spent on the wrong one, then retried.</p>
+<p>WHY IT HAPPENS: 1 Tools get added and never removed. 2 Two tools do almost the same thing. 3 Nobody measures what removing one does.</p>
+<p>SYMPTOMS: the agent picks the wrong tool / calls that do nothing useful / the first turn is already huge</p>
+<p>THE FIX: cut to the tools it actually used / merge the near-duplicates / make error messages teach</p>
+<p>SHOWS UP IN: MCP sprawl (six servers, one is used) / Legacy tools (from a task last month) / Dupes (search vs find vs grep) / Dead tools (never called once)</p>
+<p>RULE: Count the tools the agent actually called last week. Everything else is paying rent on every turn for nothing.</p>
+<blockquote><p>List every tool I expose and how often it was called. Propose a cut list and merge the overlapping ones.</p></blockquote></div></section><section><img src="img/02.jpg" width="505" loading="lazy" alt="Card 2"><div lang="en"><h4>02 Repo dumping — Pasting files it never needed. (Sonnet 5.5)</h4>
+<p>Pasting the repo feels helpful and is the single most expensive habit there is. The agent can search and open files itself, and what it opens is a fraction of what you would have pasted.</p>
+<p>BEFORE: paste 30 files → huge window → buried answer</p>
+<p>AFTER: paste 0 files → agent greps → opens 3</p>
+<p>THE COST: "30 vs 3" (files in context) — You paste what might matter. It opens what does, which is usually a handful. / "every turn" (the dump persists) — A paste sits in the window for the rest of the session, re-read on every turn.</p>
+<p>WHY IT HAPPENS: 1 Pasting feels faster than explaining. 2 Old habits from chat-only models. 3 Nobody watches the context meter.</p>
+<p>SYMPTOMS: context fills before real work / it quotes irrelevant files / answers get vaguer as you go</p>
+<p>THE FIX: give paths, not contents / let it search and open / paste only the exact snippet</p>
+<p>SHOWS UP IN: Bug reports (the whole module pasted) / Reviews (full diff plus full files) / Onboarding (dumping the docs folder) / Configs (every yaml, just in case)</p>
+<p>RULE: Give the agent a path and a question, never a wall. If it needs the file it will open it, and only the part it needs.</p>
+<blockquote><p>Don't make me paste files. Search the repo yourself, open only what you need, and tell me which files you opened.</p></blockquote></div></section><section><img src="img/03.jpg" width="505" loading="lazy" alt="Card 3"><div lang="en"><h4>03 No stop condition — A loop with no exit is a bill. (Sonnet 5.5)</h4>
+<p>An agent told to keep going until it is right, with nothing defining right, will keep going. The run does not fail loudly, it just quietly bills you while circling the same three edits.</p>
+<p>BEFORE: run → looks wrong → run again → forever</p>
+<p>AFTER: run → check exits 0 → stop</p>
+<p>THE COST: "unbounded" (rounds) — Nothing in the prompt tells it when to stop, so the ceiling is your patience. / "full window" (re-read, each round) — Every retry re-reads the whole conversation, so round six costs more than round one.</p>
+<p>WHY IT HAPPENS: 1 Done is described in words, not code. 2 No cap on retries was given. 3 Success is judged by the same model.</p>
+<p>SYMPTOMS: the same fix, three times over / it declares victory on red tests / long runs with no diff</p>
+<p>THE FIX: define done as a command / cap the rounds hard / grade with a tool, not a vibe</p>
+<p>SHOWS UP IN: Test fixing (loops on a flaky test) / Refactors (rewrites the rewrite) / Research (keeps finding one more) / Debugging (same theory, new words)</p>
+<p>RULE: Done is a command that exits 0, plus a round cap. If you cannot write that command, the task is not ready to be looped.</p>
+<blockquote><p>Before you start: state the command that proves this is done and the max rounds. Stop at either.</p></blockquote></div></section><section><img src="img/04.jpg" width="505" loading="lazy" alt="Card 4"><div lang="en"><h4>04 Re-planning fixed work — Deciding what you already decided. (Haiku 5.5, Sonnet 5.5)</h4>
+<p>If the steps are the same every time, letting the model re-derive them is paying for a decision you already made. Hardcode the order and spend the tokens on the work inside each step.</p>
+<p>BEFORE: plan → step → plan → step</p>
+<p>AFTER: plan once → step → step → step</p>
+<p>THE COST: "every run" (the same plan) — You pay to rediscover an order that has not changed in three months. / "drift" (order changes) — A re-derived plan is a slightly different plan, so runs stop being comparable.</p>
+<p>WHY IT HAPPENS: 1 One prompt grew into a pipeline. 2 Nobody wrote the steps down. 3 It works, so nobody looks.</p>
+<p>SYMPTOMS: identical plans, every run / output shape keeps shifting / the first third is planning</p>
+<p>THE FIX: hardcode the fixed order / one call per stage / save the plan as a skill</p>
+<p>SHOWS UP IN: ETL (extract, clean, load) / Release notes (same five steps) / Onboarding (the same checklist) / Reports (pull, verify, write)</p>
+<p>RULE: If the order never changes, it is a pipeline, not a decision. Let the model think inside the steps, not about them.</p>
+<blockquote><p>These steps never change. Write them as a fixed pipeline, one call per stage, and stop re-planning them.</p></blockquote></div></section><section><img src="img/05.jpg" width="505" loading="lazy" alt="Card 5"><div lang="en"><h4>05 Opus for everything — A frontier model reading a log line. (Opus 5.5, Haiku 5.5)</h4>
+<p>Most of an agent run is not hard. Classifying, formatting, extracting and routing are jobs a small model finishes correctly, and sending them to the largest model is the quietest overspend there is.</p>
+<p>BEFORE: Opus: classify → Opus: fetch → Opus: write</p>
+<p>AFTER: Haiku: classify → Sonnet: fetch → Opus: write</p>
+<p>THE COST: "3 of 4" (calls are easy) — Most steps in a run are routing and formatting, not reasoning. / "top tier" (for a one-word answer) — You pay frontier rates to decide whether a ticket is billing or a bug.</p>
+<p>WHY IT HAPPENS: 1 One model is set at the top and forgotten. 2 Mixing models feels like extra work. 3 Nobody measured the cheap one.</p>
+<p>SYMPTOMS: the bill scales with volume / trivial steps feel slow / same model on every call</p>
+<p>THE FIX: Haiku for classify and route / Sonnet for the normal work / Opus only where it fails</p>
+<p>SHOWS UP IN: Triage (Haiku does it fine) / Extraction (schema in, JSON out) / Summaries (per-chunk, then merge) / Planning (this is the Opus job)</p>
+<p>RULE: Try the task on the cheapest model first and measure. Move up only where the score actually drops, not where it feels risky.</p>
+<blockquote><p>Split my pipeline by difficulty. Put classify and extract on Haiku and keep Opus only where the score drops.</p></blockquote></div></section><section><img src="img/06.jpg" width="505" loading="lazy" alt="Card 6"><div lang="en"><h4>06 Asking nicely — Rules written as polite requests. (Haiku 5.5)</h4>
+<p>NEVER in all caps is still a suggestion. Anything that must be true every single time belongs in code that runs before the tool call, where there is no judgment to override and nothing to argue with.</p>
+<p>BEFORE: prompt: please don't → model decides → it did</p>
+<p>AFTER: hook: blocked → no decision → it cannot</p>
+<p>THE COST: "1 in N" (runs ignore it) — A rule enforced by persuasion holds most of the time, which is the problem. / "re-sent" (every session) — The paragraph of rules is context you pay for on every turn, forever.</p>
+<p>WHY IT HAPPENS: 1 A prompt line is faster to write. 2 Hooks feel like infrastructure. 3 It mostly works, until it doesn't.</p>
+<p>SYMPTOMS: rules obeyed four times in five / the same scolding in CLAUDE.md / a secret made it into a log</p>
+<p>THE FIX: pre-hook blocks the call / post-hook formats the edit / delete the paragraph after</p>
+<p>SHOWS UP IN: Secrets (.env must never be read) / Prod paths (writes that need a gate) / Formatting (lint after every edit) / Audit (log every tool call)</p>
+<p>RULE: If a violation would ruin your week, it is a hook. Prompts persuade, hooks enforce, and only one of them holds at 3am.</p>
+<blockquote><p>Find every NEVER and ALWAYS line in my CLAUDE.md and turn the ones that matter into hooks, then delete the lines.</p></blockquote></div></section><section><img src="img/07.jpg" width="505" loading="lazy" alt="Card 7"><div lang="en"><h4>07 Raw context back — Subagents handing back dumps. (Opus 5.5, Sonnet 5.5)</h4>
+<p>Fan-out saves the lead's window only if what comes back is a summary. If each subagent returns everything it read, you have paid for four windows and then pasted all four into the fifth.</p>
+<p>BEFORE: 4 subagents → 4 full dumps → lead window full</p>
+<p>AFTER: 4 subagents → 4 summaries → lead stays small</p>
+<p>THE COST: "4 windows" (then merged) — You pay for the parallel work and then pay again to carry it all back. / "worst case" (bigger window) — Done wrong, fan-out ends with more context in the lead than you started with.</p>
+<p>WHY IT HAPPENS: 1 No output contract was given. 2 Summarising feels like losing detail. 3 The lead asks for everything.</p>
+<p>SYMPTOMS: the lead fills up anyway / duplicate findings across agents / merge step is the slow one</p>
+<p>THE FIX: demand a fixed summary shape / cap the length per agent / keep paths, drop contents</p>
+<p>SHOWS UP IN: Codebase recon (one summary per module) / Research (findings, not pages) / Audits (violations, not files) / Bug hunts (theory plus evidence line)</p>
+<p>RULE: Give subagents an output contract before they start. Summary shape, length cap, paths not contents, or they will hand back the world.</p>
+<blockquote><p>Each subagent returns at most 10 lines: finding, evidence, file paths. No file contents in the summary.</p></blockquote></div></section><section><img src="img/08.jpg" width="505" loading="lazy" alt="Card 8"><div lang="en"><h4>08 Cache busting — A moving prefix pays full price. (Sonnet 5.5)</h4>
+<p>Caching works on a stable prefix. Put the date, a session id or a shuffled tool list at the top and every call looks new, so the long stable part of your prompt is re-paid on every turn.</p>
+<p>BEFORE: timestamp first → prefix changed → full price</p>
+<p>AFTER: stable prefix → cache hit → fraction</p>
+<p>THE COST: "full re-read" (every call) — One changing token at the top invalidates everything after it. / "the big half" (is the stable half) — System prompt, tools and project rules are usually most of the input.</p>
+<p>WHY IT HAPPENS: 1 A timestamp is added for freshness. 2 Tool order is not deterministic. 3 Dynamic context is placed first.</p>
+<p>SYMPTOMS: identical sessions cost the same / no cheap turns after the first / long prompts stay expensive</p>
+<p>THE FIX: stable content at the top / volatile context at the bottom / fix the tool order</p>
+<p>SHOWS UP IN: System prompts (never put the date first) / Tool lists (sort them deterministically) / Project rules (static, so cache them) / Long docs (same bytes every run)</p>
+<p>RULE: Order the prompt by how often it changes. Never-changing first, per-session next, per-turn last, and keep tool order deterministic.</p>
+<blockquote><p>Reorder my prompt so nothing above the first dynamic token ever changes, and sort the tool list deterministically.</p></blockquote></div></section><section><img src="img/09.jpg" width="505" loading="lazy" alt="Card 9"><div lang="en"><h4>09 CLAUDE.md as a wiki — A 400-line file in every session. (Sonnet 5.5)</h4>
+<p>CLAUDE.md is loaded before every session, so it is the only file where length is a recurring charge. A long one is also a worse one: the three rules that matter are buried in three hundred that do not.</p>
+<p>BEFORE: 400 lines → every session → mostly ignored</p>
+<p>AFTER: 30 lines → every session → files on demand</p>
+<p>THE COST: "every session" (loaded in full) — Length here is not paid once, it is paid every time you start. / "buried" (rules get ignored) — The more lines it has, the less any single line changes behaviour.</p>
+<p>WHY IT HAPPENS: 1 Every correction gets appended. 2 Nothing is ever deleted. 3 Docs get pasted in whole.</p>
+<p>SYMPTOMS: it misses rules you wrote / the file keeps growing / half of it is out of date</p>
+<p>THE FIX: commands, conventions, hard rules / detail moves to files it opens / delete anything only sometimes true</p>
+<p>SHOWS UP IN: Architecture docs (link, do not paste) / API references (on demand, not always) / One-off fixes (they are not rules) / Stale rules (from a dead module)</p>
+<p>RULE: If a line is not true every session, it does not belong in CLAUDE.md. Point at the file instead and let it open it when it matters.</p>
+<blockquote><p>Cut my CLAUDE.md to 30 lines: commands, conventions, hard rules. Move the rest into files and reference them by path.</p></blockquote></div></section><section><img src="img/10.jpg" width="505" loading="lazy" alt="Card 10"><div lang="en"><h4>10 Vibes tuning — Changing the setup with no score. (Opus 5.5)</h4>
+<p>Agents are stochastic, so a change that looks better once is usually noise. Without a fixed set of real tasks and three runs, you are not tuning your setup, you are taking a walk through it.</p>
+<p>BEFORE: tweak → feels better → ship</p>
+<p>AFTER: tweak → run the set → keep or revert</p>
+<p>THE COST: "3 runs" (to beat noise) — A single good run proves nothing about a change you are about to keep. / "drift" (worse, slowly) — Each unmeasured tweak can cost a little, and nothing tells you until it is bad.</p>
+<p>WHY IT HAPPENS: 1 Running a set feels like overhead. 2 No known-good outcomes written down. 3 The last change felt good too.</p>
+<p>SYMPTOMS: nobody can say if it improved / changes get reverted by feel / yesterday's prompt was better</p>
+<p>THE FIX: 10-20 real tasks, fixed / run before and after, 3x / keep only what moves the score</p>
+<p>SHOWS UP IN: Prompt edits (A/B on one set) / Tool cuts (does removing it hurt?) / Model swaps (measured, not guessed) / Hook changes (watch turns and tokens)</p>
+<p>RULE: Score success, tokens and turns together. A change that raises success while doubling tokens is a trade, not a win.</p>
+<blockquote><p>Run my 15 real tasks before and after this change, 3 runs each, and report success, tokens and turns.</p></blockquote></div></section></article></main><script>
+  document.getElementById("lang").addEventListener("click", function (e) {
+    var lang = e.target.dataset.lang;
+    if (!lang) return;
+    this.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === e.target); });
+    document.querySelectorAll(".lang-ko").forEach(function (n) { n.hidden = lang !== "ko"; });
+    document.querySelectorAll(".lang-en").forEach(function (n) { n.hidden = lang !== "en"; });
+  });
+</script></body></html>
