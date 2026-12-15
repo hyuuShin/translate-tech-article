@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+
+<title>GPT-6.3 Astra로 포토리얼리스틱 브라우저 게임 만들기 · OpenAI Codex Blog</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="theme-openai">
+<nav class="hubbar">
+  <a class="hubbar-home" href="../../index.html">AI 아티클 한국어판</a>
+  <div class="hubbar-links">
+    
+    <a href="../../s/anthropic-engineering/index.html">Anthropic Engineering</a>
+    
+    <a href="../../s/anthropic-research/index.html">Anthropic Research</a>
+    
+    <a href="../../s/claude-dev/index.html">claude.dev</a>
+    
+    <a href="../../s/openai-codex/index.html" class="on">OpenAI Codex Blog</a>
+    
+    <a href="../../s/openai-learn/index.html">OpenAI Learn</a>
+    
+    <a href="../../etc/index.html">Etc</a>
+  </div>
+</nav>
+
+<main class="wrap article">
+  <header class="art-head">
+    <p class="art-crumb"><a href="../../s/openai-codex/index.html">OpenAI Codex Blog</a> / Codex</p>
+    <h1 class="lang-ko">GPT-6.3 Astra로 포토리얼리스틱 브라우저 게임 만들기</h1>
+    <h1 class="lang-en" hidden lang="en">Building a photorealistic browser game with GPT-6.3 Astra</h1>
+    
+    <p class="art-sum lang-ko">커스텀 엔진에서 시네마틱 라이팅 기법을 구현해 달라고 GPT-6.3 Astra에 요청한 과정을 소개합니다.</p>
+    <p class="art-sum lang-en" hidden lang="en">How I asked GPT-6.3 Astra to implement cinematic lighting techniques in a custom engine.</p>
+    
+    <dl class="art-meta">
+      <div><dt>게시일</dt><dd>2026년 12월 13일</dd></div>
+      <div><dt>저자</dt><dd>Thomas Ricouard</dd></div>
+      
+      
+      <div><dt>원문</dt><dd><a href="https://developers.openai.com/blog/building-afterlight-with-astra">https://developers.openai.com/blog/building-afterlight-with-astra</a></dd></div>
+    </dl>
+    <div class="lang-switch" id="lang">
+      <button class="on" data-lang="ko">한국어</button>
+      <button data-lang="en">English 원문</button>
+    </div>
+  </header>
+
+  <article class="prose lang-ko"><p><a href="https://developers.openai.com/codex/whats-new/gpt-63-astra">GPT-6.3 Astra</a>를 어디까지 밀어붙일 수 있는지 확인하고 싶었습니다. 브라우저에서 걸어 다닐 수 있는 사진처럼 사실적인 공간을 만들 수 있을까요? 저는 Astra에게 <a href="https://en.wikipedia.org/wiki/Global_illumination"><em>글로벌 일루미네이션(global illumination)</em></a>을 기본 원리부터 구현해 달라고 요청했습니다. 표면에 직접 닿는 빛과 주변에서 반사되어 표면으로 들어오는 빛을 모두 반영하도록 했습니다.</p>
+<p>제게 폐건물은 훌륭한 테스트 대상입니다. 곳곳에 잡동사니가 널려 있고, 유리창은 절반쯤 사라졌으며, 늦은 오후에는 벽에 뚫린 구멍으로 햇빛이 들어와 돌무더기를 비출 수 있습니다. 저는 몸을 돌렸을 때 같은 벽의 그래피티가 바닥에서 반사된 햇빛을 받아 보이기를 바랐습니다.</p>
+<p>Astra가 만들어 준 작업장을 걸어 다니다가 물에 대해 생각하기 시작했습니다. 물이 빠진 시립 수영장 바닥에 서서, 발밑 물웅덩이에 비친 높은 창문을 내려다보는 장면을 떠올려 보십시오.</p>
+<p>이런 반사는 모델로 제대로 구현하기가 늘 어려웠던 디테일입니다. 텍스처가 아무리 좋아도 젖은 타일과 마른 콘크리트가 빛을 똑같이 받으면 뭔가 어색하다는 것을 알 수 있습니다. GPT-6.3 Astra에서 놀라웠던 점은 물리학과 수학에 대한 지식을 렌더링 엔진 코드에 얼마나 잘 적용하는가였습니다. 어색해 보이는 부분을 설명하고 방으로 다시 걸어 들어가 무엇이 바뀌었는지 확인할 수 있었습니다. 덕분에 아이디어를 훨씬 빠르게 시험해 볼 수 있었습니다.</p>
+<figure><a href="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp"><img src="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp" alt="Afternoon sun streams through tall arched windows onto the steps of a drained pool. Puddles reflect the windows on the shaded basin floor." loading="lazy" decoding="async"></a><figcaption><p>Afterlight의 계단 꼭대기에서 본 풍경입니다.</p></figcaption></figure>
+<p>Afterlight를 <a href="https://developers.openai.com/codex/sites">ChatGPT Sites</a>로 공유했으니 <a href="https://afterlight-piscine-des-ormes.openai.chatgpt.site/">직접 수영장을 걸어 다녀</a> 보실 수 있습니다. 헤드폰을 쓰시기를 권합니다.</p>
+<p>계단 꼭대기에서도 이미 글로벌 일루미네이션이 작동하는 것을 볼 수 있습니다. 오후의 햇빛이 깨진 창문으로 들어와 수영장 곳곳에 밝은 얼룩을 만듭니다. 창문 바로 아래 벽은 깊은 그늘에 있지만, 바닥에서 반사된 빛의 일부가 다시 그 벽을 비춥니다.</p>
+<p>수영장 바닥으로 내려가 그 벽을 바라보고 <kbd> G </kbd>를 누르면 반사광을 켜고 끌 수 있습니다. 터치스크린에서는 일시 정지 메뉴의 <strong>Bounced light</strong>를 사용하십시오. 햇빛이 직접 닿는 부분은 그대로 밝게 유지됩니다. 달라지는 것은 그늘진 곳의 그래피티와 타일의 초록색이 얼마나 잘 보이는가입니다.</p>
+<p>메시, 카메라, WebGL 렌더러에는 <a href="https://threejs.org/">Three.js</a>를 사용했습니다. Astra는 Afterlight의 조명 시스템을 작성했고, 여기에는 반사광을 미리 계산하는 C++ <a href="https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/Path_Tracing">패스 트레이서(path tracer)</a>도 포함됩니다. 또한 걸어 다니는 동안 웅덩이의 반사를 갱신하고 손전등에서 나오는 빛의 1회 반사를 추정하는 JavaScript 코드와 GLSL 셰이더도 작성했습니다.</p>
+<p><a href="https://developers.openai.com/blog/building-afterlight-with-astra#what-you-can-try-today">지금 제가 시작점으로 삼을 프롬프트로 바로 이동하기</a></p>
+<p>햇빛이 수영장 바닥에 닿습니다. 그중 일부는 벽에 반사되고, 거기서 다시 방 안으로 반사됩니다. <a href="https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/introduction_to_global_illumination.html">글로벌 일루미네이션</a>은 직접광과 한 표면에서 다른 표면으로 전달되는 간접광을 모두 반영합니다.</p>
+<p>그래서 그늘 속의 흰 벽도 근처 타일에 닿은 햇빛 때문에 초록빛을 띨 수 있습니다. 같은 벽이라도 빛이 덜 닿는 계단 아래에서는 더 어둡게 보입니다. 이런 색과 밝기의 차이가 방의 형태를 파악하는 데 도움이 됩니다.</p>
+<p><strong>사전 계산 조명(baked lighting)</strong>은 빛을 미리 계산해서 결과를 저장하는 방식입니다. Afterlight의 태양은 고정되어 있으므로 여러 번의 반사를 한 번만 추적하고, 걸어 다니는 동안 그 결과를 재사용할 수 있습니다. 지붕에 새 구멍을 내면 다시 계산해야 합니다.</p>
+<p><strong>실시간 조명(real-time lighting)</strong>은 플레이하는 동안 계산을 갱신하는 방식입니다. 손전등을 타일에서 천장으로 휘두르면 반사광도 함께 바뀝니다. 이를 따라가기 위해 엔진은 손전등에 대해서만 1회의 반사를 추정합니다.</p>
+<h2>첫 번째 플레이 가능한 장면 만들기</h2>
+<p>제가 Astra에게 만들어 달라고 요청한 내용은 다음과 같습니다. 대화에서 가져온 프롬프트는 길이와 명확성을 위해 편집했습니다.</p>
+       브라우저에서 글로벌 일루미네이션과 하이 다이내믹 레인지(HDR)를 적용한 사진처럼 사실적인 1인칭 장면을 만들어 주세요. 그래피티와 사람이 살았던 흔적을 보여 주는 표지판이 있는 폐건물이면 좋겠습니다. 밖은 골든 아워입니다. 햇빛이 부서진 벽과 창문으로 들어와 실내 일부를 비춥니다.
+
+바디캠을 달고 돌아다니는 느낌이어야 합니다. 빈 프로젝트에서 시작하고 인접한 프로젝트는 건드리지 마세요. 참고 이미지를 사용하고, 렌더링한 결과를 직접 확인하고, 도움이 되는 곳에서는 에이전트끼리 작업을 나누세요.
+<p>Astra는 작업장을 만들고 조명 코드를 작성하기 시작했습니다. 어디까지 진행되었는지 궁금했습니다.</p>
+       로컬에서 해볼 수 있는 게 있나요?
+<h3>Persistent mode에서 Astra 조종하기</h3>
+<p>Astra가 <a href="https://developers.openai.com/codex/long-running-work?surface=app#app-use-persistent-mode">Persistent mode</a>에서 계속 작업하는 동안, 알려 준 로컬 URL을 열고 작업장을 걸어 다녔습니다. 조명이 평평하게 느껴졌고 잡동사니가 거의 없었으며, 창문 너머로 보이는 건물들도 꽤 단순했습니다. 이 피드백을 Astra에게 보내고 방을 더 크게 만들어 물이 빠진 수영장을 넣어 달라고 요청했습니다.</p>
+<p>Persistent mode는 Codex에서 GPT-6.3 Astra로 긴 작업을 실행할 때 권장하는 방식입니다. Astra가 더 열심히, 더 오래 작업하도록 유도하며, 작업 중에도 질문하거나 방향을 조정할 수 있습니다. 이번에는 처음부터 다시 시작하지 않고도 건물 전체에 대한 생각을 바꿀 수 있었습니다. 글로벌 일루미네이션 시스템은 여전히 처음부터 직접 작성하기를 바랐습니다.</p>
+       이것은 글로벌 일루미네이션을 직접 구현한 기술 데모입니다. 장면을 더 사실적으로 만드는 데 도움이 되는 다른 기법은 무엇이든 사용하세요.
+<h3>참고 이미지를 플레이 가능한 수영장으로 바꾸기</h3>
+<p>수영장을 설명하자 Astra는 <a href="https://developers.openai.com/codex/image-generation">ChatGPT Images</a>로 아래의 첫 번째 이미지를 만들고 곧바로 작업에 들어갔습니다. 이 이미지는 계단을 어디에 둘지, 아치형 창문으로 오후 햇빛이 어떻게 들어와야 하는지에 대한 참고 자료가 되었습니다. 저는 작업 기록에서 이를 확인했고 마음에 들어서 Astra가 계속 진행하도록 두었습니다.</p>
+<figure><a href="../../assets/images/5730da62af99cc09b45d61e293d0ac4b9e1fa0d3ff7642183bd33114c63541b9.webp"><img src="../../assets/images/5730da62af99cc09b45d61e293d0ac4b9e1fa0d3ff7642183bd33114c63541b9.webp" alt="Concept image of a ruined swimming hall with tall arched windows on the left, steps into a drained basin, and a gallery on the right." loading="lazy" decoding="async"></a><figcaption><p>Astra가 생성한 참조 이미지입니다.</p></figcaption></figure>
+<figure><a href="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp"><img src="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp" alt="In-game view from the same corner of the pool, with sunlight from the arched windows falling across the basin and the steps." loading="lazy" decoding="async"></a><figcaption><p>Afterlight에서 본 같은 수영장 모서리입니다.</p></figcaption></figure>
+<p>두 이미지가 이렇게 비슷하다는 점은 지금도 놀랍습니다. 두 이미지 모두에 있는 녹슨 난간은 잠시 제쳐 두고 보십시오. 수영장 바닥에 조금 남은 물에 아치형 창문이 비치는 모습을 볼 수 있습니다.</p>
+<p>만들고 싶은 장소의 이미지가 이미 있다면 Codex에 참조 자료로 전달할 수 있습니다. 이 수영장으로 직접 시험해 보려면 ChatGPT 데스크톱 앱에서 이 이미지들이 보이는 상태로 <a href="https://developers.openai.com/codex/appshots">Appshot을 찍으십시오</a>.</p>
+<p>저는 Astra에게 모델의 디테일 수준과 텍스처 및 머티리얼의 품질을 계속 끌어올려 달라고 요청했습니다. 수영장 안을 돌아다닐 수 있게 되자 마음에 들지 않는 부분을 정확히 짚어낼 수 있었습니다. 다음은 제가 이어서 보낸 프롬프트 몇 개를 하나로 합친 것입니다.</p>
+       Put as much detail into modeling the yard I can see through the hole in the wall as you put into the pool. It should be just as cluttered out there.
+
+The wall textures are too repetitive. We need a lot more variation. And can we give the tiles a proper glossy finish? I want to see how they reflect the light as I walk past.
+
+Can we have 100 times as much clutter and rubble?
+<p>제가 마당에 대해 계속 요청한 이유를 이해하실 수 있을 것입니다. 수영장의 이 모서리에서는 마당이 화면에서 아주 작은 부분만 차지합니다. 하지만 벽의 구멍 앞까지 걸어가면 화면 대부분이 마당입니다.</p>
+<h3>소요 시간</h3>
+<p>저는 대화 내역을 처음부터 다시 살펴보았습니다. Astra는 Persistent 모드에서 제가 첫 프롬프트를 보낸 지 28분 뒤에 플레이 가능한 워크숍 링크를 보내왔습니다. 수영장을 요청했고, 한 시간이 지나기 전에 Astra는 이미 4K 해상도로 테스트하고 있었습니다.</p>
+<p>그 이후로는 프롬프트 상당수가 직접 플레이하면서 나왔습니다. 프로젝트를 시작한 지 한 시간 반도 지나지 않았을 때, 젖은 바닥에 나타난 이상한 사각형 무늬의 스크린샷을 Astra에게 보냈습니다. Astra가 수정 작업을 하는 동안 저는 계속 둘러볼 수 있었고, 이후 같은 자리로 돌아가 무엇이 바뀌었는지 확인했습니다.</p>
+<p>요즘 가장 오래 기다리는 시간은 Mac이 CPU로 조명을 베이킹(bake)하거나 GPU로 4K 영상의 프레임을 렌더링하는 시간입니다. 이런 작업이 시작되면 계산 자체에는 모델 토큰이 사용되지 않습니다. 원래 수영장의 이후 조명 베이킹 중 하나는 약 41분이 걸렸습니다. 돌아다닐 수 있는 방 하나 전체는 28분 만에 만들어졌습니다.</p>
+<h2>라이팅 엔진 구축</h2>
+<p>게임 전체의 배경을 골든아워로 설정하면 좋은 점 중 하나는 태양이 움직일 필요가 없다는 것입니다. 바닥에 드리운 햇빛 조각은 제가 데크에 서 있든 수영장 아래에 있든 벽을 똑같은 방식으로 비춥니다. 하지만 웅덩이에 비친 창문의 반사는 한 걸음씩 움직일 때마다 달라집니다.</p>
+<p>보통은 엔진을 먼저 고른 다음, 그 엔진이 제공하는 라이팅 도구로 어디까지 구현할 수 있는지 확인했을 것입니다. 이번에는 이 두 가지 효과를 Astra에게 설명하고 전역 조명(global illumination) 시스템을 만들어 달라고 요청한 다음, 도구 선택은 Astra에게 맡길 수 있었습니다.</p>
+<p>Astra는 하이브리드 방식을 제안했습니다. 건물 안에서 반사되며 퍼지는 확산광은 미리 계산해 두고, 브라우저는 매 프레임 웅덩이의 반사 같은 효과에 더 많은 시간을 쓰도록 한 것입니다.</p>
+<p><a href="https://developers.openai.com/blog/how-to-build-games-with-astra">Void Explorer</a>에서와 마찬가지로 Astra는 Three.js를 선택했습니다. Three.js는 메시와 카메라를 관리하고 <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API">WebGL 2</a>로 장면을 그립니다. 또한 직접 작성한 셰이더를 사용할 수 있고 <a href="https://threejs.org/manual/pages/rendertargets.html">뷰를 텍스처로 렌더링</a>할 수도 있습니다. 이 마지막 기능을 사용해 물에 비치는 반사를 그렸습니다.</p>
+<p>Astra는 수영장을 모델링하는 코드, 빛이 수영장 안에서 어떻게 이동하는지 계산하는 C++ 패스 트레이서(path tracer), 그리고 그 계산 결과를 이용해 브라우저에서 장면을 밝히는 <a href="https://developer.mozilla.org/en-US/docs/Games/Techniques/3D_on_the_web/GLSL_Shaders">GLSL 셰이더</a>를 작성했습니다. 앱 빌드에는 <a href="https://vite.dev/guide/">Vite</a>, 텍스처 준비에는 <a href="https://sharp.pixelplumbing.com/">sharp</a>, 실행 중인 게임 검사에는 <a href="https://playwright.dev/">Playwright</a>를 사용했습니다.</p>
+<h3>햇빛을 개구부까지 거슬러 추적하기</h3>
+<p>Astra가 반사광을 어떻게 계산했는지 보려면 벽의 그래피티로 돌아가 보십시오. 패스 트레이서는 CPU에서 실행되며 건물의 지오메트리와 단순화한 머티리얼 정보를 사용합니다.</p>
+<p>트레이서는 그래피티의 한 지점에서 거꾸로 추적하며 방 안으로 광선을 쏩니다. 광선이 바닥에 닿으면 그 지점에 벽의 구멍을 통해 햇빛이 도달할 수 있는지 확인합니다. 도달할 수 있다면 햇빛의 각도와 바닥의 색이 모두 영향을 미쳐 그래피티로 반사되는 빨간색, 초록색, 파란색 빛의 양이 정해집니다.</p>
+<p>트레이서는 여러 표면에서 반사되는 경로도 따라갑니다. 그 결과는 벽, 바닥 등 여러 표면을 덮는 <a href="https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/using_lightmap_gi.html">라이트맵(lightmap)</a>이라는 텍스처에 저장합니다. 원래 수영장에서는 라이트맵 픽셀당 평균 768개의 샘플을 사용하며, 경로당 최대 다섯 번까지 반사합니다. 이처럼 빛을 미리 계산해 저장하는 작업을 <em>베이킹(baking)</em>이라고 합니다. 자체 맵이 없는 오브젝트를 위해 방 곳곳에는 <a href="https://docs.unity3d.com/Manual/LightProbes.html">라이트 프로브(light probe)</a> 격자도 배치되어 있습니다.</p>
+<p>트레이서는 하늘에서 곧바로 들어오는 빛과 방 안에서 반사된 빛을 따로 저장합니다. 덕분에 반사광을 꺼서 반사광이 무엇을 더해 주는지 확인할 수 있습니다.</p>
+<figure><a href="../../assets/images/7029eec7b3f0a36eab8d2508ed6e3bc7181eccb142a4f54a49ec97fe2c381dbc.webp"><img src="../../assets/images/7029eec7b3f0a36eab8d2508ed6e3bc7181eccb142a4f54a49ec97fe2c381dbc.webp" alt="View from the deep end with bright patches of sun on the left and a dark wall beneath the windows on the right." loading="lazy" decoding="async"></a><figcaption><p>반사광을 끈 상태입니다. 직사광과 하늘빛은 그대로 켜져 있습니다.</p></figcaption></figure>
+<figure><a href="../../assets/images/dca447a9c59350144261a498a4882312051ce7c7cec11deab83866e01b305326.webp"><img src="../../assets/images/dca447a9c59350144261a498a4882312051ce7c7cec11deab83866e01b305326.webp" alt="The same view with green tiles and graffiti now visible in the shade beneath the windows." loading="lazy" decoding="async"></a><figcaption><p>카메라와 노출을 고정한 채 반사광을 켠 상태입니다.</p></figcaption></figure>
+<p>오른쪽의 수심 표지를 보십시오. 그 주변의 초록색 타일과 아래쪽의 그래피티를 알아볼 수 있습니다. 수영장 반대편의 직사광 조각은 정확히 같은 위치에 있습니다.</p>
+<p>브라우저는 게임과 함께 베이크된 조명(baked lighting)을 내려받습니다. 또한 태양의 시점에서 원래의 홀을 한 번 렌더링하여 햇빛을 가로막는 요소를 기록합니다. 플레이어가 걸어 다니면 셰이더는 이 <a href="https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps#shadow-depth-maps-review">섀도 맵(shadow map)</a>을 참조해 태양빛이 닿는 위치를 파악하고, 베이크된 조명을 조회하며, 현재 시점에 맞는 하이라이트와 반사를 계산합니다. 그래서 수많은 빛의 반사를 다시 추적하지 않아도, 뒤돌아서 방의 반대편을 볼 수 있습니다.</p>
+<p>이 방식의 단점은 여과실에 새 출입구를 냈을 때 드러났습니다. 개구부를 반영하려면 자연광을 다시 베이크해야 했습니다. 태양의 각도를 바꿀 때도 마찬가지입니다. 낮과 밤의 순환이나 무너뜨릴 수 있는 벽이 필요했다면, 처음 프롬프트에 그 내용을 넣었을 것입니다. 그랬다면 Astra가 미리 계산해 둘 수 있는 조명의 양이 달라졌을 것입니다.</p>
+<h3>움직이는 손전등에 반응하는 조명 만들기</h3>
+<p>태양은 제자리에 있었지만, 손전등은 저와 함께 움직여야 했습니다. Astra에게 손전등을 요청할 때, 저는 빛줄기 속의 먼지와, 손전등을 비추는 대상에서 튕겨 나오는 빛을 보고 싶었습니다.</p>
+<p>Astra는 이번에는 손전등의 시점에서 두 번째 뷰를 만들어, 빛줄기가 닿는 표면을 샘플링했습니다. 빛이 닿은 각 영역은 작은 광원처럼 작동합니다. 엔진은 이 영역들이 방 안으로 되돌려 보내는 빛의 양을 추정하고, 사이에 가로막는 벽이 있는지 확인한 뒤, 빛줄기 근처에 있는 작은 광원 샘플 격자를 갱신합니다. 이것은 GPU에서 실행되는 1회 반사의 근사입니다. 색이 있는 벽을 비추면, 빛줄기 바로 바깥에 있는 표면에도 그 색이 어느 정도 묻어납니다.</p>
+<p>첫 번째 테스트에서는 공기가 너무 밝게 빛나 벽이 보이지 않았습니다. Astra는 먼지와 타일 사이의 줄눈이 모두 보일 때까지 <a href="https://www.pbr-book.org/4ed/Volume_Scattering/Volume_Scattering_Processes">공기에 의해 산란되는 빛</a>의 양을 줄였습니다. <kbd> F </kbd> 키로 직접 확인해 보실 수 있습니다.</p>
+<h3>Astra에게 사실적인 머티리얼 요청하기</h3>
+<p>벽 텍스처의 티가 났던 부분은 손상된 석고 패치였습니다. 수영장 한쪽 끝에 서면 바로 그 패치가 홀 끝까지 반복되는 것이 보였습니다.</p>
+<p>변화를 더 달라고 요청했을 때 Astra가 한 일이 마음에 들었습니다. Astra는 건물 자체를 기준으로 마모가 나타날 위치를 정했습니다. 창문 아래를 보면 빗물이 벽을 타고 흘러내린 자국이 있습니다. 금속 부속 아래에는 녹 얼룩이 있고, 예전 수위선을 따라서는 타일이 통째로 떨어져 나간 부분도 있습니다.</p>
+<p>그런 다음 저는 수조 안으로 내려갔습니다.</p>
+       화면을 더 선명하게 만들어 줄 수 있나요? 제 4K 디스플레이에서는 축소된 것처럼 보입니다. 또한 타일이 더 사실적으로 보였으면 합니다. 특히 빛을 반사하는 방식이 그렇습니다.
+<p>제가 사용하던 품질 설정은 이미지를 235만 픽셀로 제한하고 있었습니다. 3840 × 2160 프레임은 약 830만 픽셀입니다. Astra는 네이티브 해상도 설정을 추가하고, 실제 픽셀 크기를 메뉴에 표시했습니다. 덕분에 제가 실제로 어떤 해상도로 플레이하고 있는지 한눈에 알 수 있었습니다.</p>
+<p>광택이 있는 타일을 요청했는데, 정작 Astra는 텍스처를 생성할 때 <em>광택 없음</em>을 명시적으로 요청했다는 점이 재미있습니다. 다음은 아이보리색 세라믹을 위한 이미지 생성 프롬프트의 일부입니다.</p>
+       하나의 연속된 표면만, 타일 구분선, 줄눈, 그라우트, 모서리는 절대 없음 […] 균일한 평면 확산광, 광택이나 그림자 없음.
+<p>이 이미지는 유약의 색을 제공했고, 머리카락처럼 가는 균열과 노란 물얼룩까지 담았습니다. Astra는 타일을 배치하고, 줄눈을 움푹 들어가게 하며, 표면의 거칠기에 변화를 주는 셰이더를 작성했습니다. 이렇게 하면 제가 움직일 때 엔진이 광택이 어디에 나타나야 하는지 계산할 수 있습니다.</p>
+<figure><a href="../../assets/images/772e8e1b7f7134d21050ced4194cfccb9c87020df9cdaad5226afe3c7a0d88bc.webp"><img src="../../assets/images/772e8e1b7f7134d21050ced4194cfccb9c87020df9cdaad5226afe3c7a0d88bc.webp" alt="Broken lane tiles, bits of rubble, and two arched windows reflected in patches of water on the pool floor." loading="lazy" decoding="async"></a><figcaption><p>수조 안에서 아래를 내려다본 모습입니다. 깨진 타일과 고인 물 사이로 검은색 레인 표시가 여전히 보입니다.</p></figcaption></figure>
+<p>아래를 보면서 옆으로 걸어 보십시오. 온전한 유약 위에서는 창문의 반사가 플레이어와 함께 움직입니다. 이 반사는 깨진 가장자리와 줄눈에서 흩어지고, 물이 고인 곳에서는 훨씬 선명해집니다. 텍스처에 그려 넣은 하이라이트였다면 같은 자리에 머물렀을 것입니다.</p>
+<p>유약이 칠해진 타일을 똑바로 내려다보면 유약 너머로 타일의 색이 보입니다. 바닥을 따라 창문 쪽을 바라보면 창문의 반사가 타일의 색을 거의 가릴 수 있습니다. 각도가 얕을수록 유약은 더 많은 빛을 반사합니다. 이것이 <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-fresnel-in-your-unreal-engine-materials">프레넬 효과(Fresnel effect)</a>입니다.</p>
+<p><strong>거칠기(Roughness)</strong>는 반사가 얼마나 선명한지를 결정합니다. 매끄러운 타일에서는 창문의 창살까지 알아볼 수 있습니다. 긁힌 부분은 반사된 빛을 더 많은 방향으로 흩뜨려 창살을 흐리게 만듭니다. 깨진 모서리에서는 표면이 기울어져 있어서 방의 다른 부분을 반사합니다.</p>
+<p>이것은 <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine">물리 기반 렌더링(physically based rendering)</a>의 한 예입니다. Astra의 셰이더는 각 지점에서 표면의 색, 거칠기, 방향을 사용해 표면이 빛을 어떻게 반사하는지 계산합니다. 타일의 색을 제공하는 이미지를 바꾸지 않고도 타일의 마감을 바꿀 수 있습니다.</p>
+<p>여기서도 Astra는 두 가지 기법을 결합했습니다. 벽의 타일에는 방 안의 여러 지점에서 본 뷰를 저장했습니다. 셰이더는 이 <a href="https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/reflection_probes.html">리플렉션 프로브(reflection probes)</a>를 사용해 다양한 각도에서 유약에 비쳐 보일 모습을 근사합니다. 바닥의 물웅덩이에는 엔진이 <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/planar-reflections-in-unreal-engine">평면 반사(planar reflection)</a>를 그립니다. 플레이어가 움직일 때마다 거울에 비친 카메라에서 새 뷰를 렌더링하는 방식입니다.</p>
+<p>잔해를 100배 늘려 달라는 제 요청에 대해, Astra는 더 큰 잔해 더미 주변에 240만 개의 작은 파편을 생성하는 생성기를 만들었습니다. 렌더러는 다른 방에 가려져 있거나 현재 위치에서 보기에 너무 작은 조각은 건너뜁니다. 더 큰 파편만 그림자와 조명 베이크에 개별적으로 반영됩니다. 덕분에 홀의 반대편에서까지 그리지 않고도 발밑의 타일 조각 하나하나를 볼 수 있습니다.</p>
+<h3>스크린샷을 보내고 이동 방식 설명하기</h3>
+<p>젖은 바닥의 빛에 나타난 이상한 사각형들이 찍힌 스크린샷을 Astra에게 보냈습니다. Astra는 사진 속에서 라디에이터를 찾아내 같은 시점을 재현했습니다.</p>
+<figure><a href="../../assets/images/dcbeca8319d32ba53291cd00e976e8ecebe5ce82bf93b3b78d6cba03c05093c4.webp"><img src="../../assets/images/dcbeca8319d32ba53291cd00e976e8ecebe5ce82bf93b3b78d6cba03c05093c4.webp" alt="Dark rectangular patches interrupt the reflection beneath a window and radiator." loading="lazy" decoding="async"></a><figcaption><p>수정 전. 반사의 일부가 사각형 모양으로 사라집니다.</p></figcaption></figure>
+<figure><a href="../../assets/images/e3811328ff5ca96f15256fbb0ab784cc04f05a96c04811ea8c6db4d1d56bef2b.webp"><img src="../../assets/images/e3811328ff5ca96f15256fbb0ab784cc04f05a96c04811ea8c6db4d1d56bef2b.webp" alt="The same view of the wet floor with a continuous reflection beneath the radiator." loading="lazy" decoding="async"></a><figcaption><p>바닥 아래의 콘크리트를 낮춘 후입니다.</p></figcaption></figure>
+<p>콘크리트 기초의 윗면이 마감된 바닥과 정확히 같은 높이에 있었습니다. 그래서 렌더러가 어느 표면이 앞에 있는지 일관되게 판단하지 못했고, 이런 문제를 <a href="https://docs.godotengine.org/en/stable/tutorials/3d/3d_rendering_limitations.html#depth-buffer-precision">z-파이팅(z-fighting)</a>이라고 합니다. Astra는 기초를 낮춘 뒤 세 위치에서 반사를 다시 확인했습니다. 저는 이 문제를 조명 문제로 설명했었습니다.</p>
+<p>또 다른 스크린샷에는 관찰한 내용 한 줄이 함께 있었습니다.</p>
+       이 복도에 걸어 들어가고 나올 때마다 조명이 깜빡입니다.
+<p>스크린샷만으로는 깜빡임을 확인할 수 없었습니다. 사진은 제가 말한 출입구가 어디인지 알려 주었고, <em>들어가고 나올 때</em>라는 표현은 재현 방법을 알려 주었습니다. 노출은 일정했습니다. 문턱을 넘을 때마다 엔진이 옆방의 어느 부분과 어느 빛줄기를 그릴지를 바꾸고 있었던 것입니다.</p>
+<p>Astra는 문턱 양쪽에 10마이크로미터 간격으로 카메라를 놓고, 모션과 그레인(grain)을 끈 상태에서 두 프레임을 비교하는 브라우저 테스트를 작성했습니다. 두 화면은 거의 동일해야 합니다. 이 테스트는 반대 방향을 바라본 상태에서도 같은 비교를 반복합니다.</p>
+<p>수정 사항 중 하나는 문을 통해 보이는 것으로 엔진이 간주하는 범위를 바꾸는 것이었습니다. 엔진은 젖은 바닥의 반사를 그리기 위해 바닥 <em>아래</em>에 있는 가상 카메라로 장면을 봅니다. 이 위치에서는 옆방으로 이어지는 시야의 일부가 문턱 아래로 지나갑니다. Astra는 가시성 검사에서 이 개구부를 아래쪽으로 확장했습니다. 또한 각 방의 안개를 광선이 통과하는 거리를 엔진이 계산하는 방식도 바꿨습니다.</p>
+<p>저희는 그 테스트를 그대로 남겨 두었습니다. 이후에 만든 방들에서도 같은 종류의 깜빡임을 잡아냈기 때문입니다. 이와 같은 문제의 스크린샷을 Astra에게 보낸다면, 어디를 걸어가고 있었는지와 어느 쪽을 보고 있었는지를 함께 적는 것이 좋습니다. 그런 다음 그 시점의 화면을 저장하고, 수정 후에 같은 움직임을 반복해 보라고 요청하십시오.</p>
+<h2>여전히 열린 느낌을 주는 두 번째 수영장 설계</h2>
+<p>저는 Astra에게 타일을 깨뜨리고 바닥을 잔해로 뒤덮어 달라고 요청하는 데 너무 많은 시간을 쓴 나머지, 같은 조명이 아직 열려 있는 수영장에서는 어떻게 보일지 궁금해지기 시작했습니다. 샤워기가 켜져 있고 장난감이 물 위에 떠다니는, 마치 모두가 몇 초 전에 사라진 듯한 모습을 원했습니다.</p>
+       전환 과정과 방마다 보이고 들리는 것을 차례대로 설명해 주세요. 깨끗하고, 수영장 장난감이 가득하며, 갈수록 섬뜩해지는 분위기였으면 합니다. 아직 구현하지는 마세요.
+
+       두 구역의 사운드를 모두 다시 작업해 주세요. 음악은 없고, 플레이어를 물리적으로 쫓아오는 존재도 없어야 합니다. 수영장 소리와 기계 소리, 그리고 가끔 들리는 기이한 갈라지는 소리를 듣고 싶습니다.
+<p>Astra는 방마다 이어지는 동선을 작성했습니다. 오래된 여과 탱크 뒤쪽에 통로를 두자는 제안도 있었습니다. 더 멀리 갈수록 건물은 더 깨끗해지고, 수영장이 눈에 보이기 한참 전부터 파이프를 따라 흐르는 물소리가 들리게 됩니다.</p>
+<p>저는 그 아이디어가 마음에 들었습니다. Astra에게 이대로 만들어 달라고 요청하면서 "물, 수영장 장난감, 조명이 말도 안 될 만큼 사실적이었으면 좋겠습니다"라고 덧붙였습니다. Astra는 방, 물, 장난감, 조명, 사운드 작업을 서브에이전트(subagent)들에게 나누어 맡겼습니다.</p>
+<figure><a href="../../assets/images/deadf2e28a2b4f99ee769c887136ab5c11e9bf57fb78453aa89d7d947f48cbca.webp"><img src="../../assets/images/deadf2e28a2b4f99ee769c887136ab5c11e9bf57fb78453aa89d7d947f48cbca.webp" alt="An enamel sign for Bassin n° 2 points from a crumbling filtration room into a clean, brightly lit tiled passage." loading="lazy" decoding="async"></a><figcaption><p>여과 탱크 뒤에 있는 두 번째 수영장으로 가는 길입니다.</p></figcaption></figure>
+<p>게임에서는 탱크 뒤에 있는 Bassin n° 2 표지판을 따라갈 수 있습니다. 회반죽 벽이 깨끗한 타일로 바뀌는 동안 흐르는 물소리가 들립니다. 탈의실을 지나 켜져 있는 샤워기를 지나치고, 얕은 발 세척조를 건너게 됩니다. 문 반대편의 수영장에는 물과 공기주입식 장난감이 가득합니다. 그곳에는 아무도 없습니다.</p>
+<figure><a href="../../assets/images/0a92147b1230a12e7439a6456b89e35599ff90914854effab30f9eaaa6774f38.webp"><img src="../../assets/images/0a92147b1230a12e7439a6456b89e35599ff90914854effab30f9eaaa6774f38.webp" alt="Inflatable rings and toys float in a sunlit indoor pool with lane dividers and a yellow slide." loading="lazy" decoding="async"></a><figcaption><p>Bassin n° 2입니다. 오른쪽 계단을 내려가면 건조한 회랑으로 이어지며,
+수면 아래에서 수영장 안을 들여다볼 수 있습니다.</p></figcaption></figure>
+<p>장난감은 베이크된(baked) 조명과 동적 조명을 함께 사용해야 하는 또 하나의 이유가 되었습니다. 튜브가 수영장을 가로질러 떠다니면 그림자도 함께 움직여야 하기 때문입니다. Astra는 움직이는 오브젝트를 위한 별도의 섀도 맵(shadow map)을 추가하고, 방 전체에는 베이크된 조명을 그대로 유지했습니다.</p>
+<p>두 구역을 오가며 걸어 보니 손전등에 문제가 있었습니다. 코드가 여전히 기존 구역의 벽만 검사하고 있어서, 손전등의 반사광이 새 구역의 칸막이를 그대로 통과했습니다. Astra는 이 검사를 두 구역 모두로 확장했습니다.</p>
+<p>같은 동선을 녹화해 보니 제 발소리가 너무 커서 일부 구간에서는 기계 소리가 묻혔습니다. Astra는 그 녹화본을 듣고 믹스를 조정했습니다.</p>
+<p>발소리는 느낄 수도 있습니다. 발이 땅에 닿을 때마다 카메라가 살짝 흔들립니다. 게임은 충돌을 검사한 뒤 실제로 이동한 거리를 측정하여 소리와 흔들림의 타이밍을 모두 정합니다. 벽에 부딪힌 상태에서 앞으로 가기 키를 계속 누르고 있으면 걸음이 더 이상 이어지지 않습니다. 달린 뒤에는 숨을 고르면서 카메라가 오르내리는 속도가 느려집니다.</p>
+<p>게임은 브라우저에서 <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API">Web Audio API</a>로 소리를 합성합니다. 기계 소리는 그 기계로 이어지는 개구부를 통해 들리고, 방과 방 사이를 이동하면 울림도 달라집니다. 가끔 들리는 갈라지는 소리나 등 뒤의 물보라 소리는 멈춰 서서 뒤를 돌아볼 이유가 됩니다. 여전히 플레이어를 쫓아오는 존재는 없습니다.</p>
+<h3>천창과 그 천창이 드리우는 빛에 하나의 도면 사용하기</h3>
+<p>첫 번째 수영장에서는 깨진 창문으로 들어오는 햇빛을 계속 지켜보고 있었습니다. Astra가 두 번째 수영장을 작업하는 동안, 같은 빛이 스테인드글라스를 통과하면 어떻게 보일지 궁금해졌습니다.</p>
+       조각상, 석조 기둥, 대리석이 있고, 모자이크 천창이 방 전체에 색색의 빛을 드리우는 수영장을 만들고 싶습니다.
+<figure><a href="../../assets/images/86d0c6c118b3ca817af6a24b39974d16b9a3a1e1219dc0d4f80a4446f4ae3cdc.webp"><img src="../../assets/images/86d0c6c118b3ca817af6a24b39974d16b9a3a1e1219dc0d4f80a4446f4ae3cdc.webp" alt="실내 대리석 수영장 위의 스테인드글라스 천창. 기둥 위로 색색의 빛이 드리워져 있고, 안쪽 끝에는 조각된 백조 한 쌍이 있습니다." loading="lazy" decoding="async"></a><figcaption><p>얕은 물놀이 풀에서 이어지는 굽은 통로 끝에 있는 Bassin des Iris입니다.</p></figcaption></figure>
+<p>Astra는 중앙의 꽃 주위에 붓꽃 여덟 송이를, 네 모서리에 잠자리를 하나씩 배치한 천창을 코드로 그렸습니다. 이 이미지 하나가 유리의 색을 만들고, 베이크(bake) 과정에서 빛을 걸러내며, 실행 중인 게임에서는 대리석 위에 무늬를 투사합니다. 이 방에서는 원하는 위치에 무늬가 맺히도록 햇빛을 의도적으로 다른 방향으로 꺾었습니다.</p>
+<figure><a href="../../assets/images/d86d7728ee32d5d33cdc68ff3ebb5506c65764900e7e0b727c28d8501b45158b.webp"><img src="../../assets/images/d86d7728ee32d5d33cdc68ff3ebb5506c65764900e7e0b727c28d8501b45158b.webp" alt="수영장 바닥의 모자이크 위로 일렁이는 물에 천창의 꽃무늬가 비쳐 보이는 모습." loading="lazy" decoding="async"></a><figcaption><p>천창이 비친 모습을 내려다본 장면입니다. 물 너머로 수영장 바닥의 모자이크도 볼 수 있습니다.</p></figcaption></figure>
+<p>이것이 엔진에 직접 접근할 수 있을 때의 장점입니다. 그림, 유리를 고정하는 프레임의 지오메트리, 빛이 유리를 통과하는 방식을 한 번의 대화 안에서 함께 다룰 수 있었습니다. <a href="https://afterlight-piscine-des-ormes.openai.chatgpt.site/?start=iris">대리석 욕탕에서 시작해</a> 유리에서 기둥으로, 그리고 물속까지 내려다볼 수 있습니다.</p>
+<p>호환되는 디스플레이와 브라우저에서 플레이하면 Afterlight는 WebGPU를 사용해 <a href="https://developer.chrome.com/blog/new-in-webgpu-129">밝은 부분을 HDR로 표시</a>할 수 있습니다. 여기에 실린 이미지는 표준 다이내믹 레인지(SDR)입니다.</p>
+<p>물에 반사되어 반짝이는 햇빛은 바로 옆의 흰 타일보다 몇 배나 더 밝을 수 있습니다. Afterlight는 표준 디스플레이에서 플레이하더라도 계산 과정에서는 이러한 밝기 범위를 그대로 유지합니다.</p>
+<p>이후 엔진은 이 값들을 화면이 표현할 수 있는 범위로 매핑합니다. 이를 <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/color-grading-and-the-filmic-tonemapper-in-unreal-engine">톤 매핑(tone mapping)</a>이라고 합니다. 표준 디스플레이에서는 가장 밝은 값들을 서로 더 가깝게 압축합니다. HDR 출력에서는 흰 타일의 밝기는 거의 그대로 두면서 반짝임만 훨씬 더 밝아질 수 있습니다.</p>
+<p>어느 디스플레이에서든 카메라가 <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/auto-exposure-in-unreal-engine">노출(exposure)</a>을 조절하는 모습을 확인할 수 있습니다. 밝은 창문 쪽을 바라보면 화면이 빠르게 어두워지고, 다시 방 안쪽으로 돌아서면 더 천천히 밝아집니다. 그래서 반사광을 보여주는 두 스크린샷에서는 노출을 고정했습니다. 그렇지 않으면 카메라가 더 어두운 쪽 화면을 밝게 보정해서 차이의 일부가 가려질 수 있기 때문입니다.</p>
+<h2>오늘 바로 해볼 수 있는 것</h2>
+<p>직접 3D 엔진을 만들어 보고 싶다면 아래 프롬프트를 상황에 맞게 바꿔서 사용해 보십시오. Afterlight를 만든 뒤에 공유했던 프롬프트의 한 버전입니다.</p>
+       Build me the most photorealistic first-person experience you can get running in a browser. I want to see how far we can push a custom game engine with HDR and a global illumination system built from first principles.
+
+I’m imagining an abandoned municipal swimming pool. It’s been empty for years. Broken tiles, graffiti, a little water left in the deep end, traces of people who’ve been living there. It’s filthy. But outside it’s a beautiful sunny day, late in the afternoon. Low sunlight comes through the broken windows and holes in the roof. I want to see it hit the wet tiles and light up a wall the sun never touches.
+
+I want to feel like I’m walking through this place with a body camera. Let me walk right up to things, look down at my feet, and turn around. The view back into the room should be just as convincing as the opening shot.
+
+Study real photos for scale, materials, and light. Build the scene in code. Work out what you can bake ahead of time and what needs to react as I move.
+<p>탐험해 보고 싶은 장소를 정하고, 그곳에서 무엇을 할 수 있게 만들고 싶은지 Astra에게 알려 주십시오. 일찍 플레이해 볼 수 있는 버전을 요청해 보십시오. 저는 첫 번째 방을 돌아다니면서 프롬프트에 담을 수 있었던 것보다 더 많은 아이디어를 얻었습니다.</p>
+<p>저는 여전히 해 뜰 무렵의 그 수영장에 들어가서, 하루 동안 빛이 타일 위를 이동하는 모습을 지켜보고 싶습니다. 그리고 벽에 뚫린 구멍을 들여다볼 때마다 계속 걸어 들어가고 싶어집니다. GPT-6.3 Astra에게 그 방 하나에 쏟은 만큼의 디테일로 동네 전체를 만들어 달라고 할 수 있을까요? 다음에는 그것을 시도해 볼지도 모르겠습니다.</p></article>
+  <article class="prose lang-en" hidden lang="en"><p>I wanted to see how far I could push <a href="https://developers.openai.com/codex/whats-new/gpt-63-astra">GPT-6.3 Astra</a>. Could it build a photorealistic place I could walk around in my browser? I asked it to implement <a href="https://en.wikipedia.org/wiki/Global_illumination"><em>global illumination</em></a> from first principles, accounting for both the light that falls directly on a surface and the light that bounces onto it from its surroundings.</p>
+<p>For me, an abandoned building is a great test. There’s clutter everywhere, half the windowpanes are missing, and late in the afternoon the sun might come through a hole in the wall and hit a pile of rubble. I wanted to turn around and see the graffiti on that same wall lit by sunlight bouncing back off the floor.</p>
+<p>Walking around the workshop Astra built for me, I started thinking about water. Imagine standing at the bottom of a drained municipal pool, looking down at the tall windows reflected in puddles at your feet.</p>
+<p>Those reflections are the kind of detail I’d always struggled to get right with a model. Even with good textures, you can tell something’s off if wet tile and dry concrete catch the light the same way. What surprised me about GPT-6.3 Astra was how well it could apply what it knows about physics and math to the code in our rendering engine. I could describe what looked wrong, walk back into the room, and see what changed. That made it much faster to try out ideas.</p>
+<figure><a href="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp"><img src="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp" alt="Afternoon sun streams through tall arched windows onto the steps of a drained pool. Puddles reflect the windows on the shaded basin floor." loading="lazy" decoding="async"></a><figcaption><p>The view from the top of the steps in Afterlight.</p></figcaption></figure>
+<p>I shared Afterlight with <a href="https://developers.openai.com/codex/sites">ChatGPT Sites</a>, so you can <a href="https://afterlight-piscine-des-ormes.openai.chatgpt.site/">walk around the pool yourself</a>. I’d wear headphones.</p>
+<p>You can already see global illumination at work from the top of the steps. The afternoon sun comes through the broken windows and falls in bright patches across the pool. The wall right under those windows is in deep shade, but some of the light bounces off the floor and back onto it.</p>
+<p>Walk down into the basin, face that wall, and press <kbd> G </kbd> to switch bounced light off and on. On a touchscreen, use <strong>Bounced light</strong> in the pause menu. The sunlit patches stay bright. What changes is how well you can see the graffiti and the green of the tiles in the shade.</p>
+<p>We used <a href="https://threejs.org/">Three.js</a> for the meshes, cameras, and WebGL renderer. Astra wrote the lighting system for Afterlight, including a C++ <a href="https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/Path_Tracing">path tracer</a> to calculate those bounces ahead of time. It also wrote the JavaScript code and GLSL shaders that update the reflections in the puddles as you walk and estimate one bounce of light from your flashlight.</p>
+<p><a href="https://developers.openai.com/blog/building-afterlight-with-astra#what-you-can-try-today">Jump to the prompt I’d start with today</a>.</p>
+<p>Sunlight hits the pool floor. Some of it bounces onto the wall and from there back into the room. <a href="https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/introduction_to_global_illumination.html">Global illumination</a> accounts for both direct light and the indirect light that travels from one surface to another.</p><p>That’s why a white wall in the shade can pick up a green tint from sunlit tiles nearby. Under the stairs, where less of that light reaches it, the same wall looks darker. Those variations in color and brightness help you see the shape of the room.</p><p>With <strong>baked lighting</strong>, we calculate the light ahead of time and save the result. The sun in Afterlight stays put, so we can trace several bounces once and reuse the result as you walk. Cut a new hole in the roof and we’d have to bake it again.</p><p>With <strong>real-time lighting</strong>, we update the calculation as you play. Swing the flashlight from the tiles to the ceiling and the bounced light changes with it. To keep up, the engine estimates just one bounce for the flashlight.</p>
+<h2>Getting to the first playable scene</h2>
+<p>Here’s what I asked Astra to build. I’ve edited the prompts from our conversation for length and clarity.</p>
+       Build a photorealistic first-person scene in the browser with global illumination and high dynamic range (HDR). I'd like an abandoned building with graffiti and signs that people have been living there. It's golden hour outside. Sunlight comes through broken walls and windows and lights up parts of the interior.
+
+It should feel like walking around with a body camera. Start in an empty project and leave the neighboring projects alone. Use reference images, inspect what you render, and split up the work among agents where it helps.         
+<p>Astra started building the workshop and writing the lighting code. I was curious to see how far it had gotten.</p>
+       Anything I can try locally?         
+<h3>Steering Astra in Persistent mode</h3>
+<p>While Astra kept working in <a href="https://developers.openai.com/codex/long-running-work?surface=app#app-use-persistent-mode">Persistent mode</a>, I opened the local URL it gave me and walked around the workshop. The light felt flat, there was hardly any clutter, and the buildings I could see through the windows were pretty basic. I sent Astra that feedback and asked it to make the room bigger and put a drained swimming pool in it.</p>
+<p>Persistent mode is the recommended way to run long tasks with GPT-6.3 Astra in Codex. It pushes Astra to work harder and longer, and you can ask questions or steer it as it goes. In this case I changed my mind about the whole building without starting over. I still wanted it to write the global illumination system from scratch.</p>
+       This is a tech demo for a custom implementation of global illumination. Use whatever other techniques help make the scene more photorealistic.         
+<h3>Turning a reference image into a playable pool</h3>
+<p>When I described the pool, Astra used <a href="https://developers.openai.com/codex/image-generation">ChatGPT Images</a> to make the first image below and went straight to work. That image gave it a reference for where to put the steps and how the afternoon sun should come through the arched windows. I saw it in the transcript, liked it, and let Astra run.</p>
+<figure><a href="../../assets/images/5730da62af99cc09b45d61e293d0ac4b9e1fa0d3ff7642183bd33114c63541b9.webp"><img src="../../assets/images/5730da62af99cc09b45d61e293d0ac4b9e1fa0d3ff7642183bd33114c63541b9.webp" alt="Concept image of a ruined swimming hall with tall arched windows on the left, steps into a drained basin, and a gallery on the right." loading="lazy" decoding="async"></a><figcaption><p>The reference image Astra generated.</p></figcaption></figure><figure><a href="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp"><img src="../../assets/images/74d1957000e59f2b347336b7e54cb983305befe2dfe7f81a75e62b8d8be9db79.webp" alt="In-game view from the same corner of the pool, with sunlight from the arched windows falling across the basin and the steps." loading="lazy" decoding="async"></a><figcaption><p>The same corner of the pool in Afterlight.</p></figcaption></figure>
+<p>I’m still surprised by how close the two are. Look past the rusty handrail in both images. You can see the arched windows reflected in the little bit of water left at the bottom of the pool.</p>
+<p>If you already have a picture of the place you want to build, you can give it to Codex as a reference. To try it with this pool, use the ChatGPT desktop app to <a href="https://developers.openai.com/codex/appshots">take an Appshot</a> with these images in view.</p>
+<p>I kept asking Astra to push the level of detail in the models and the quality of the textures and materials. Once I could walk around the pool, I could point out exactly what bothered me. Here are a few of my follow-up prompts, combined.</p>
+       Put as much detail into modeling the yard I can see through the hole in the wall as you put into the pool. It should be just as cluttered out there.
+
+The wall textures are too repetitive. We need a lot more variation. And can we give the tiles a proper glossy finish? I want to see how they reflect the light as I walk past.
+
+Can we have 100 times as much clutter and rubble?         
+<p>You can see why I kept asking about the yard. From this corner of the pool it occupies a tiny part of the picture. Walk up to the hole in the wall and it’s most of the picture.</p>
+<h3>How long did it take?</h3>
+<p>I went back through the conversation. Astra sent me a link to the playable workshop 28 minutes after my first prompt in Persistent mode. I asked for the pool, and before the first hour was up, Astra was already testing it at 4K.</p>
+<p>From there, a lot of my prompts came from playing. Less than an hour and a half into the project, I was sending Astra a screenshot of some strange squares on a wet floor. I could keep exploring while it worked on a fix, then go back to the same spot and see what had changed.</p>
+<p>These days, the longest waits are for my Mac to bake the lighting on the CPU or render frames for a 4K video on the GPU. Once those jobs are running, the calculations themselves don’t use model tokens. One of the later lighting bakes for the original pool took about 41 minutes. I’d had a whole room to walk around in 28.</p>
+<h2>Building the lighting engine</h2>
+<p>One of the nice things about setting the whole game at golden hour is that the sun never has to move. A patch of sunlight on the floor illuminates the wall the same way whether I’m standing on the deck or down in the pool. But the reflection of a window in a puddle changes with every step.</p>
+<p>Usually I’d pick an engine first and see how close I could get with the lighting tools it gave me. Here I could describe those two effects to Astra, ask it to build the global illumination system, and leave the choice of tools to it.</p>
+<p>Astra came up with a hybrid approach. It could calculate the diffuse light bouncing around the building ahead of time, leaving the browser more time each frame for things like the reflection in the puddle.</p>
+<p>As with <a href="https://developers.openai.com/blog/how-to-build-games-with-astra">Void Explorer</a>, Astra chose Three.js. It manages the meshes and cameras and draws the scene with <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API">WebGL 2</a>. It also lets you supply your own shaders and <a href="https://threejs.org/manual/pages/rendertargets.html">render a view into a texture</a>. We used that last feature to draw reflections in the water.</p>
+<p>Astra wrote the code that models the pool, a C++ path tracer to calculate how light travels through it, and the <a href="https://developer.mozilla.org/en-US/docs/Games/Techniques/3D_on_the_web/GLSL_Shaders">GLSL shaders</a> that use those calculations to light the scene in the browser. It used <a href="https://vite.dev/guide/">Vite</a> to build the app, <a href="https://sharp.pixelplumbing.com/">sharp</a> to prepare the textures, and <a href="https://playwright.dev/">Playwright</a> to inspect the running game.</p>
+<h3>Tracing daylight back to the opening</h3>
+<p>To see how Astra calculated the bounced light, go back to the graffiti on the wall. The path tracer runs on the CPU and uses the building’s geometry and a simplified version of its materials.</p>
+<p>The tracer works backward from a point on the graffiti, sending rays out into the room. When one hits the floor, it checks whether sunlight can reach that spot through the hole in the wall. If it can, the angle of the sunlight and the color of the floor both affect how much red, green, and blue light bounces back onto the graffiti.</p>
+<p>The tracer also follows paths that bounce off several surfaces. It saves the results in textures called <a href="https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/using_lightmap_gi.html">lightmaps</a> that cover the walls, floors, and other surfaces. In the original pool, it averages 768 samples per lightmap pixel, with up to five bounces per path. Computing and storing the light ahead of time is called <em>baking</em>. There’s also a grid of <a href="https://docs.unity3d.com/Manual/LightProbes.html">light probes</a> through the rooms for objects that don’t have their own map.</p>
+<p>The tracer stores light that comes straight from the sky separately from light that has bounced around the room. That’s what lets us switch the bounced light off and see what it adds.</p>
+<figure><a href="../../assets/images/7029eec7b3f0a36eab8d2508ed6e3bc7181eccb142a4f54a49ec97fe2c381dbc.webp"><img src="../../assets/images/7029eec7b3f0a36eab8d2508ed6e3bc7181eccb142a4f54a49ec97fe2c381dbc.webp" alt="View from the deep end with bright patches of sun on the left and a dark wall beneath the windows on the right." loading="lazy" decoding="async"></a><figcaption><p>Bounced light off. Direct sunlight and skylight are still on.</p></figcaption></figure><figure><a href="../../assets/images/dca447a9c59350144261a498a4882312051ce7c7cec11deab83866e01b305326.webp"><img src="../../assets/images/dca447a9c59350144261a498a4882312051ce7c7cec11deab83866e01b305326.webp" alt="The same view with green tiles and graffiti now visible in the shade beneath the windows." loading="lazy" decoding="async"></a><figcaption><p>Bounced light on, with the camera and exposure held fixed.</p></figcaption></figure>
+<p>Look at the depth marker on the right. You can make out the green of the tiles around it and the graffiti below it. The patches of direct sun on the other side of the pool are in exactly the same places.</p>
+<p>The browser downloads the baked lighting with the game. It also renders the original hall once from the sun’s point of view to record what blocks the sunlight. As you walk, the shaders consult that <a href="https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps#shadow-depth-maps-review">shadow map</a> to work out where the sun hits, look up the baked light, and calculate the highlights and reflections for your current view. You can turn around and see the other side of the room without tracing all those bounces again.</p>
+<p>The tradeoff showed up when we cut a new doorway in the filtration room. We had to bake the daylight again to account for the opening. Changing the angle of the sun would mean doing that too. If I wanted a day and night cycle or walls you could knock down, I’d put that in the first prompt. It would change how much of the lighting Astra could compute ahead of time.</p>
+<h3>Making the lighting respond to a moving flashlight</h3>
+<p>The sun stayed put. The flashlight had to move with me. When I asked Astra for one, I wanted to see the dust in the beam and the light bouncing off whatever I pointed it at.</p>
+<p>Astra used a second view, this time from the flashlight, to sample the surfaces in its beam. Each lit patch acts like a small light source. The engine estimates how much light those patches send back into the room, checks for walls in the way, and updates a small grid of light samples near the beam. It’s an approximation of one bounce that runs on the GPU. Aim at a colored wall and even surfaces just outside the beam can pick up some of that color.</p>
+<p>In the first test, the air lit up so brightly that it hid the wall. Astra reduced the amount of <a href="https://www.pbr-book.org/4ed/Volume_Scattering/Volume_Scattering_Processes">light scattered by the air</a> until you could see both the dust and the joints between the tiles. You can try it with <kbd> F </kbd>.</p>
+<h3>Prompting Astra for photorealistic materials</h3>
+<p>What gave away the wall texture was a patch of damaged plaster. I could stand at one end of the pool and see that exact patch repeated all the way down the hall.</p>
+<p>I like what Astra did when I asked for more variation. It used the building itself to decide where the wear would show up. Look under the windows and you’ll see streaks where rainwater ran down the wall. There are rust stains below the metal fittings and whole patches of tiles missing along the old waterline.</p>
+<p>Then I walked down into the basin.</p>
+       Can you make the picture crisper? It looks scaled down on my 4K display. I also want the tiles to look more photorealistic, especially the way they reflect light.         
+<p>The quality setting I was using capped the image at 2.35 million pixels. A 3840 × 2160 frame has about 8.3 million. Astra added a native resolution setting and put the actual pixel dimensions in the menu. I could see at a glance what resolution I was actually playing at.</p>
+<p>The funny thing about asking for glossy tiles is that Astra specifically asked for <em>no shine</em> when it generated the texture. Here’s part of its image generation prompt for the ivory ceramic.</p>
+       Just ONE continuous surface, absolutely NO tile divisions, no joints, grout, edges […] Flat uniform diffuse light, no shine or shadows.         
+<p>The image gave us the color of the glaze, down to the hairline cracks and yellow water stains. Astra wrote a shader to lay out the tiles, recess the grout, and vary the roughness of the surface. That way the engine could work out where the shine belonged as I moved.</p>
+<figure><a href="../../assets/images/772e8e1b7f7134d21050ced4194cfccb9c87020df9cdaad5226afe3c7a0d88bc.webp"><img src="../../assets/images/772e8e1b7f7134d21050ced4194cfccb9c87020df9cdaad5226afe3c7a0d88bc.webp" alt="Broken lane tiles, bits of rubble, and two arched windows reflected in patches of water on the pool floor." loading="lazy" decoding="async"></a><figcaption><p>Looking down from inside the basin. The black lane marking is still visible
+through the broken tiles and standing water.</p></figcaption></figure>
+<p>Try walking sideways while looking down. On intact glaze, the reflection of a window moves with you. It breaks up at the chipped edges and grout, then becomes much sharper where water has collected. A highlight painted into the texture would stay in the same place.</p>
+<p>Look straight down at a glazed tile and you can see its color through the glaze. Look along the floor toward the windows and their reflection can almost hide the color. The shallower the angle, the more light the glaze reflects. That’s the <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-fresnel-in-your-unreal-engine-materials">Fresnel effect</a>.</p><p><strong>Roughness</strong> changes how sharp that reflection is. On a smooth tile you might make out the bars of a window. A scuffed patch scatters the reflected light in more directions, blurring the bars. At a chipped edge, the surface tilts, so it reflects a different part of the room.</p><p>This is an example of <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine">physically based rendering</a>. Astra’s shader uses the color, roughness, and orientation of the surface at each point to work out how it reflects light. You can change the finish of a tile without changing the image that gives it its color.</p>
+<p>Here too, Astra combined two techniques. For the tiles on the walls, it stored views of the room at several points. The shader uses these <a href="https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/reflection_probes.html">reflection probes</a> to approximate what you’d see in the glaze from different angles. For a puddle on the floor, the engine draws a <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/planar-reflections-in-unreal-engine">planar reflection</a> by rendering a fresh view from a mirrored camera as you move.</p>
+<p>As for my request for a hundred times more rubble, Astra built a generator for 2.4 million small fragments around the larger piles. The renderer skips pieces hidden in other rooms or too small to see from where you’re standing. Only the larger fragments contribute individually to the shadows and the lighting bake. That lets me see individual tile chips underfoot without drawing them from the other end of the hall.</p>
+<h3>Sending a screenshot and describing how I moved</h3>
+<p>I sent Astra a screenshot of some strange squares in the light on a wet floor. It found the radiator in the picture and reproduced the view.</p>
+<figure><a href="../../assets/images/dcbeca8319d32ba53291cd00e976e8ecebe5ce82bf93b3b78d6cba03c05093c4.webp"><img src="../../assets/images/dcbeca8319d32ba53291cd00e976e8ecebe5ce82bf93b3b78d6cba03c05093c4.webp" alt="Dark rectangular patches interrupt the reflection beneath a window and radiator." loading="lazy" decoding="async"></a><figcaption><p>Before. Parts of the reflection disappear in squares.</p></figcaption></figure><figure><a href="../../assets/images/e3811328ff5ca96f15256fbb0ab784cc04f05a96c04811ea8c6db4d1d56bef2b.webp"><img src="../../assets/images/e3811328ff5ca96f15256fbb0ab784cc04f05a96c04811ea8c6db4d1d56bef2b.webp" alt="The same view of the wet floor with a continuous reflection beneath the radiator." loading="lazy" decoding="async"></a><figcaption><p>After lowering the concrete beneath the floor.</p></figcaption></figure>
+<p>The top of the concrete foundation was at exactly the same height as the finished floor. The renderer couldn’t consistently decide which surface was in front, a problem called <a href="https://docs.godotengine.org/en/stable/tutorials/3d/3d_rendering_limitations.html#depth-buffer-precision">z-fighting</a>. Astra lowered the foundation and checked the reflection again from three positions. I’d described it as a lighting problem.</p>
+<p>Another screenshot came with a single observation.</p>
+       The light blinks in this corridor as I walk in and out.         
+<p>You couldn’t see the blink in the screenshot. The picture told Astra which doorway I meant, and <em>in and out</em> told it how to reproduce it. The exposure was steady. The engine was changing which parts of the neighboring room and which shafts of light it drew as I crossed the threshold.</p>
+<p>Astra wrote a browser test that puts the camera on either side of the threshold, ten micrometers apart, and compares the frames with motion and grain turned off. The views should be almost identical. The test repeats the comparison facing the other way.</p>
+<p>One of the fixes was to change what the engine considers visible through a door. To draw the reflection on a wet floor, it looks at the scene from a virtual camera <em>below</em> the floor. From there, part of the view into the next room passes below the threshold. Astra extended the opening downward for that visibility check. It also changed how the engine calculates the distance a ray travels through the haze in each room.</p>
+<p>We kept that test. It caught the same kind of flicker in rooms we built later. If you send Astra a screenshot of a problem like this, I’d include where you were walking and which way you were looking. Then ask it to save the view and repeat the same movement after the fix.</p>
+<h2>Designing a second pool that still feels open</h2>
+<p>I’d spent so much time asking Astra to chip the tiles and cover the floor in rubble that I started wondering how the same lighting would look in a pool that was still open. I wanted the showers running and toys drifting in the water, as if everyone had disappeared a few seconds ago.</p>
+       Walk me through the transition and what I'd see and hear room by room. I want it pristine, full of pool toys, and increasingly eerie. Don't implement it yet.
+
+Rework the sound in both areas. No music, and nothing physically hunting the player. I want to hear the pool, the machinery, and once in a while a strange cracking sound.         
+<p>Astra wrote out the walk, room by room. It suggested a passage behind the old filtration tanks. The farther you went, the cleaner the building would get. You’d hear water running through the pipes long before you saw the pool.</p>
+<p>I liked that idea. When I asked Astra to go ahead and build it, I added, “I want the water, the pool toys and the lighting to be insanely photorealistic.” Astra divided the work on the rooms, water, toys, lighting, and sound among subagents.</p>
+<figure><a href="../../assets/images/deadf2e28a2b4f99ee769c887136ab5c11e9bf57fb78453aa89d7d947f48cbca.webp"><img src="../../assets/images/deadf2e28a2b4f99ee769c887136ab5c11e9bf57fb78453aa89d7d947f48cbca.webp" alt="An enamel sign for Bassin n° 2 points from a crumbling filtration room into a clean, brightly lit tiled passage." loading="lazy" decoding="async"></a><figcaption><p>The way into the second pool, behind the filtration tanks.</p></figcaption></figure>
+<p>In the game, you can follow the sign for Bassin n° 2 behind the tanks. You hear running water as the plaster gives way to clean tiles. You walk through the changing room, past a running shower, and through a shallow footbath. On the other side of the doors, the pool is full of water and inflatable toys. There’s nobody there.</p>
+<figure><a href="../../assets/images/0a92147b1230a12e7439a6456b89e35599ff90914854effab30f9eaaa6774f38.webp"><img src="../../assets/images/0a92147b1230a12e7439a6456b89e35599ff90914854effab30f9eaaa6774f38.webp" alt="Inflatable rings and toys float in a sunlit indoor pool with lane dividers and a yellow slide." loading="lazy" decoding="async"></a><figcaption><p>Bassin n° 2. You can take the stairs on the right down to a dry gallery and
+look into the pool from below the waterline.</p></figcaption></figure>
+<p>The toys gave us another reason to combine baked and dynamic lighting. As a float drifts across the pool, its shadow has to move with it. Astra added a separate shadow map for moving objects and kept the baked light for the room.</p>
+<p>Walking between the two wings turned up a problem with the flashlight. Its bounced light passed straight through partitions in the new wing because the code still only checked for walls in the old one. Astra extended that check to both wings.</p>
+<p>On a recording of that same walk, my footsteps were loud enough to drown out the machinery in places. Astra listened to it and adjusted the mix.</p>
+<p>You can feel those footsteps too. Each time your foot lands, the camera gives a little jolt. The game times both the sound and the jolt by measuring how far you actually moved after checking for collisions. Walk into a wall and hold the forward key, and you stop taking steps. After a run, the rise and fall of the camera slows as you catch your breath.</p>
+<p>The game synthesizes the sound in the browser with the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API">Web Audio API</a>. You hear machinery through the opening that leads to it, and the echo changes as you move between rooms. An occasional crack or a splash behind you gives you a reason to stop and look back. There’s still nothing chasing you.</p>
+<h3>Using one drawing for the skylight and the light it casts</h3>
+<p>In the first pool, I’d been watching the sun come through broken windows. While Astra was working on the second, I wondered what that same light would look like coming through stained glass.</p>
+       I'd love a pool with a mosaic skylight that casts colored light throughout the room, with sculptures, stone columns, and marble.         
+<figure><a href="../../assets/images/86d0c6c118b3ca817af6a24b39974d16b9a3a1e1219dc0d4f80a4446f4ae3cdc.webp"><img src="../../assets/images/86d0c6c118b3ca817af6a24b39974d16b9a3a1e1219dc0d4f80a4446f4ae3cdc.webp" alt="A stained-glass skylight above an indoor marble pool, with colored light on the columns and a pair of sculpted swans at the far end." loading="lazy" decoding="async"></a><figcaption><p>Bassin des Iris, at the end of a turning passage off the paddling pool.</p></figcaption></figure>
+<p>Astra drew the skylight in code, with eight irises around a central flower and a dragonfly in each corner. The same image gives the glass its color, filters the light in the bake, and projects the pattern onto the marble in the running game. The sunbeam is deliberately redirected in this room to put the pattern where we wanted it.</p>
+<figure><a href="../../assets/images/d86d7728ee32d5d33cdc68ff3ebb5506c65764900e7e0b727c28d8501b45158b.webp"><img src="../../assets/images/d86d7728ee32d5d33cdc68ff3ebb5506c65764900e7e0b727c28d8501b45158b.webp" alt="The flower pattern of the skylight reflected in rippling water over a mosaic on the bottom of the pool." loading="lazy" decoding="async"></a><figcaption><p>Looking down at the reflection of the skylight. You can also see the mosaic
+on the bottom of the pool through the water.</p></figcaption></figure>
+<p>This is what I like about having access to the engine. We could work on the drawing, the geometry of the frame holding the glass, and the way light passes through it in the same conversation. You can <a href="https://afterlight-piscine-des-ormes.openai.chatgpt.site/?start=iris">start in the marble bath</a> and look from the glass to the columns and down into the water.</p>
+<p>If you play on a compatible display and browser, Afterlight can use WebGPU to <a href="https://developer.chrome.com/blog/new-in-webgpu-129">display the highlights in HDR</a>. The images here are in standard dynamic range.</p>
+<p>Sunlight glinting off the water can be many times brighter than a white tile beside it. Afterlight keeps that range of brightness in its calculations even if you’re playing on a standard display.</p><p>The engine then maps those values to the range your screen can show. That’s called <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/color-grading-and-the-filmic-tonemapper-in-unreal-engine">tone mapping</a>. On a standard display, it squeezes the brightest values closer together. With HDR output, the glint can get much brighter while the white tile stays about the same.</p><p>You can see the camera adjust its <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/auto-exposure-in-unreal-engine">exposure</a> on either display. Face the bright windows and the image darkens quickly. Turn back into the room and it brightens more slowly. That’s why we held exposure fixed in the two screenshots of bounced light. Otherwise the camera could brighten the darker view and hide some of the difference.</p>
+<h2>What you can try today</h2>
+<p>If you want to try building your own 3D engine, here’s a prompt you can adapt. I shared a version of it after building Afterlight.</p>
+       Build me the most photorealistic first-person experience you can get running in a browser. I want to see how far we can push a custom game engine with HDR and a global illumination system built from first principles.
+
+I’m imagining an abandoned municipal swimming pool. It’s been empty for years. Broken tiles, graffiti, a little water left in the deep end, traces of people who’ve been living there. It’s filthy. But outside it’s a beautiful sunny day, late in the afternoon. Low sunlight comes through the broken windows and holes in the roof. I want to see it hit the wet tiles and light up a wall the sun never touches.
+
+I want to feel like I’m walking through this place with a body camera. Let me walk right up to things, look down at my feet, and turn around. The view back into the room should be just as convincing as the opening shot.
+
+Study real photos for scale, materials, and light. Build the scene in code. Work out what you can bake ahead of time and what needs to react as I move.         
+<p>Pick a place you’d like to explore and tell Astra what you want to be able to do there. Ask for a version you can play early. Walking around that first room gave me more ideas than I could have put in the prompt.</p>
+<p>I’d still like to walk into that pool at sunrise and watch the light move across the tiles over the course of the day. And every time I look through the hole in the wall, I want to keep walking. Could I get GPT-6.3 Astra to build a whole neighborhood with as much detail as we put into that one room? Maybe I’ll try that next.</p></article>
+
+  <p class="art-back"><a href="../../s/openai-codex/index.html">← OpenAI Codex Blog 목록으로</a></p>
+</main>
+<script>
+  document.getElementById("lang").addEventListener("click", function (e) {
+    var lang = e.target.dataset.lang;
+    if (!lang) return;
+    this.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === e.target); });
+    document.querySelectorAll(".lang-ko").forEach(function (n) { n.hidden = lang !== "ko"; });
+    document.querySelectorAll(".lang-en").forEach(function (n) { n.hidden = lang !== "en"; });
+  });
+</script>
+
+<footer class="foot">
+  <p>개인 학습을 위한 비공식 한국어 번역입니다. 모든 글의 저작권은 원저작자에게 있으며, 정확한 내용은 원문을 확인하시기 바랍니다.</p>
+  
+  
+</footer>
+</body>
+</html>
