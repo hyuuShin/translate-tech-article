@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+
+<title>Claude 정렬을 위한 현재 접근 방식 공유 · Anthropic Research</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="theme-anthropic">
+<nav class="hubbar">
+  <a class="hubbar-home" href="../../index.html">AI 아티클 한국어판</a>
+  <div class="hubbar-links">
+    
+    <a href="../../s/anthropic-engineering/index.html">Anthropic Engineering</a>
+    
+    <a href="../../s/anthropic-research/index.html" class="on">Anthropic Research</a>
+    
+    <a href="../../s/claude-dev/index.html">claude.dev</a>
+    
+    <a href="../../s/openai-codex/index.html">OpenAI Codex Blog</a>
+    
+    <a href="../../s/openai-learn/index.html">OpenAI Learn</a>
+    
+    <a href="../../etc/index.html">Etc</a>
+  </div>
+</nav>
+
+<main class="wrap article">
+  <header class="art-head">
+    <p class="art-crumb"><a href="../../s/anthropic-research/index.html">Anthropic Research</a> / Alignment</p>
+    <h1 class="lang-ko">Claude 정렬을 위한 현재 접근 방식 공유</h1>
+    <h1 class="lang-en" hidden lang="en">Sharing our current approach to aligning Claude</h1>
+    
+    <p class="art-sum lang-ko">Anthropic은 정렬(alignment) 과정에 관한 두 편의 기술 보고서를 공개합니다. 하나는 정렬 학습 방법의 개요를 다루고, 다른 하나는 정렬 평가를 설명합니다.</p>
+    <p class="art-sum lang-en" hidden lang="en">We’re publishing two technical reports on our process for alignment. One provides an overview of our alignment training methods, and the other describes our alignment evaluations.</p>
+    
+    <dl class="art-meta">
+      <div><dt>게시일</dt><dd>2026년 12월 21일</dd></div>
+      
+      
+      <div><dt>주제</dt><dd>Alignment, Training, Safety evaluations, Transparency, Reward hacking</dd></div>
+      <div><dt>원문</dt><dd><a href="https://www.anthropic.com/research/aligning-claude">https://www.anthropic.com/research/aligning-claude</a></dd></div>
+    </dl>
+    <div class="lang-switch" id="lang">
+      <button class="on" data-lang="ko">한국어</button>
+      <button data-lang="en">English 원문</button>
+    </div>
+  </header>
+
+  <article class="prose lang-ko"><p>당사는 <em>얼라인먼트(alignment)</em>, 즉 AI 모델이 안전하게 동작하고, 사용자 지시를 따르고, 사람과 잘 협업하고, 정직하도록 훈련하는 과정에 관한 기술 보고서 두 편을 공개합니다. 이 분야의 작업을 더 투명하게 공개하면 얼라인먼트, 위험 평가, 업계 안전 표준에 관한 공개적인 과학적 논의에 도움이 될 것으로 기대합니다.</p>
+<p><a href="https://alignment.anthropic.com/training/interventions/"><strong>첫 번째 보고서</strong></a>는 2026년 12월 기준 당사의 얼라인먼트 훈련 방법을 개괄합니다. 당사는 사전 훈련(pretraining), 지도 미세 조정(supervised fine-tuning), 강화 학습(reinforcement learning)의 세 가지 주요 단계로 모델을 훈련하며, 세 단계 모두에 얼라인먼트 개입을 적용합니다. 예를 들어 사전 훈련에서는 <a href="https://alignment.anthropic.com/2026/pretraining-misalignment/">AI 오정렬(misalignment) 사례를 걸러내고</a>, 지도 미세 조정에서는 얼라인먼트를 개선하는 데이터를 보강하며, 강화 학습에서는 안전한 행동을 장려하는 보상을 적용합니다.</p>
+<p>당사의 얼라인먼트 훈련 방법은 새로운 증거에 따라 시간이 지나면서 크게 바뀌었으며, 앞으로도 계속 발전할 것으로 예상합니다. 예를 들어 당사는 이전에 훈련 중 편법을 쓰는 법을 학습한 모델이 더 넓은 범위에서 잘못된 행동을 하는 것을 막기 위한 <em><a href="https://alignment.anthropic.com/2025/inoculation-prompting/">접종(inoculation)</a> <a href="https://arxiv.org/abs/2510.04340">프롬프팅(prompting)</a></em>이라는 방법을 적용했습니다. 그러나 현재의 훈련 과정에서는 이 방법의 효과가 거의 없다는 사실을 확인하여, 최근 이 방법의 적용 범위를 <a href="https://alignment.anthropic.com/training/removing-inoculation-prompting/">축소했습니다</a>.</p>
+<p><a href="https://alignment.anthropic.com/training/evaluations/"><strong>두 번째 보고서</strong></a>는 당사의 얼라인먼트 평가를 설명합니다. 얼라인먼트 평가는 얼라인먼트 훈련 방법이 얼마나 효과적인지 가늠하는 방법 중 하나입니다. 당사는 모델이 자신의 작업에 관해 거짓말을 하는지, 어려운 작업에서 편법을 쓰는지, 중요한 파일을 삭제하는 것과 같은 무모한 행동을 하는지 등 폭넓은 행동을 시험합니다. 또한 Anthropic 내부의 실제 트래픽에서 가져온 에피소드를 재현하는 방법, 다른 모델을 사용해 다양한 시나리오로 대상 모델을 시험하면서 오정렬된 행동을 유도하는 방법 등 여러 평가 방법을 사용합니다.</p>
+<p>지금까지는 얼라인먼트 평가에서 더 높은 점수를 받은 모델일수록 실제 배포 중에 오정렬된 행동으로 표시되는 빈도도 낮은 경향이 있었습니다. 다만 당사의 평가 방법에는 사각지대가 있을 수 있습니다. 예를 들어 이 방법은 미묘하거나 드물게 발생하는 실패보다, 흔하고 명백한 형태의 잘못된 행동(무모하게 파일을 삭제하는 것 등)을 더 잘 잡아냅니다. 또한 AI 모델이 점점 더 복잡한 작업에 사용되고 자신이 테스트받고 있다는 사실을 더 잘 알아차리게 되면서, 새로운 얼라인먼트 평가를 만드는 일도 갈수록 어려워지고 있습니다.</p>
+<p>당사는 앞으로도 <a href="https://alignment.anthropic.com/training/">얼라인먼트 블로그(Alignment Blog)</a>에 얼라인먼트 훈련 과정에 관한 <a href="https://alignment.anthropic.com/training/">기술 업데이트</a>를 계속 게시하고자 합니다.</p></article>
+  <article class="prose lang-en" hidden lang="en"><p>We’re publishing two technical reports on our process for <em>alignment</em>—how we train our AI models to behave safely, follow user instructions, collaborate well with humans, and be honest. Greater transparency about this aspect of our work will, we hope, be useful for informing public scientific discussions about alignment, risk assessment, and industry safety standards.</p><p><a href="https://alignment.anthropic.com/training/interventions/"><strong>Our first report</strong></a> provides an overview of our alignment training methods as of December 2026. We train models in three main stages: pretraining, supervised fine-tuning, and reinforcement learning. We apply alignment interventions during all three stages. For instance, we <a href="https://alignment.anthropic.com/2026/pretraining-misalignment/">filter examples of AI misalignment</a> out of pretraining, augment supervised fine-tuning with data that improves alignment, and apply rewards during reinforcement learning that incentivize safe behavior.</p><p>Our alignment training methods have changed substantially over time in response to new evidence, and we expect they will continue to evolve in the future. For instance, we previously applied a method called <em><a href="https://alignment.anthropic.com/2025/inoculation-prompting/">inoculation</a> <a href="https://arxiv.org/abs/2510.04340">prompting</a></em>, which aims to stop models that learn to cheat in training from misbehaving more broadly. We recently <a href="https://alignment.anthropic.com/training/removing-inoculation-prompting/">scaled the practice back</a> after finding it had little benefit in our current training process.</p><p><a href="https://alignment.anthropic.com/training/evaluations/"><strong>Our second report</strong></a> describes our alignment evaluations. Alignment evaluations are one way we assess how well our alignment training methods work. We test models for a wide range of behaviors, such as whether they lie about their work, cheat on difficult tasks, or take reckless actions like deleting important files. We also use a range of evaluation methods, including replaying episodes from real internal traffic at Anthropic, and using another model to try to elicit misaligned behavior in a target model by testing it in many different scenarios.</p><p>So far, models that score better on our alignment evaluations have also tended to be flagged less often for misaligned behavior during deployment. However, our evaluation methods may have blind spots. For instance, they’re better at catching common, overt forms of misbehavior (like recklessly deleting files) than subtle or rare failures. It has also become steadily more difficult to create new alignment evaluations, since AI models are used on increasingly complex tasks and have grown better at recognizing when they’re being tested.</p><p>We hope to continue posting <a href="https://alignment.anthropic.com/training/">technical updates</a> to our alignment training process on our <a href="https://alignment.anthropic.com/training/">Alignment Blog</a>.</p></article>
+
+  <p class="art-back"><a href="../../s/anthropic-research/index.html">← Anthropic Research 목록으로</a></p>
+</main>
+<script>
+  document.getElementById("lang").addEventListener("click", function (e) {
+    var lang = e.target.dataset.lang;
+    if (!lang) return;
+    this.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === e.target); });
+    document.querySelectorAll(".lang-ko").forEach(function (n) { n.hidden = lang !== "ko"; });
+    document.querySelectorAll(".lang-en").forEach(function (n) { n.hidden = lang !== "en"; });
+  });
+</script>
+
+<footer class="foot">
+  <p>개인 학습을 위한 비공식 한국어 번역입니다. 모든 글의 저작권은 원저작자에게 있으며, 정확한 내용은 원문을 확인하시기 바랍니다.</p>
+  
+  
+</footer>
+</body>
+</html>
