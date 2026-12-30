@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+
+<title>Codex 프롬프팅 가이드 · OpenAI Learn</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="theme-openai">
+<nav class="hubbar">
+  <a class="hubbar-home" href="../../index.html">AI 아티클 한국어판</a>
+  <div class="hubbar-links">
+    
+    <a href="../../s/anthropic-engineering/index.html">Anthropic Engineering</a>
+    
+    <a href="../../s/anthropic-research/index.html">Anthropic Research</a>
+    
+    <a href="../../s/claude-dev/index.html">claude.dev</a>
+    
+    <a href="../../s/openai-codex/index.html">OpenAI Codex Blog</a>
+    
+    <a href="../../s/openai-learn/index.html" class="on">OpenAI Learn</a>
+    
+    <a href="../../etc/index.html">Etc</a>
+  </div>
+</nav>
+
+<main class="wrap article">
+  <header class="art-head">
+    <p class="art-crumb"><a href="../../s/openai-learn/index.html">OpenAI Learn</a> / Cookbook</p>
+    <h1 class="lang-ko">Codex 프롬프팅 가이드</h1>
+    <h1 class="lang-en" hidden lang="en">Codex Prompting Guide</h1>
+    
+    <p class="art-sum lang-ko">코딩 에이전트에게 정밀한 수정을 요청하고, 사용할 수 있는 도구를 제한하며, Responses API로 결과를 검증하는 방법을 알아봅니다. 예를 들어 다음과 같이 요청한다고 가정해 보겠습니다.</p>
+    <p class="art-sum lang-en" hidden lang="en">Learn how to prompt a coding agent for a precise edit, constrain its tools, and verify the result with the Responses API. Suppose you ask an</p>
+    
+    <dl class="art-meta">
+      <div><dt>게시일</dt><dd>2026년 2월 25일</dd></div>
+      
+      
+      
+      <div><dt>원문</dt><dd><a href="https://developers.openai.com/cookbook/examples/codex/prompting/readme">https://developers.openai.com/cookbook/examples/codex/prompting/readme</a></dd></div>
+    </dl>
+    <div class="lang-switch" id="lang">
+      <button class="on" data-lang="ko">한국어</button>
+      <button data-lang="en">English 원문</button>
+    </div>
+  </header>
+
+  <article class="prose lang-ko"><p>코딩 에이전트에 정밀한 수정을 요청하는 프롬프트를 작성하고, 사용할 수 있는 도구를 제한하며, Responses API로 결과를 검증하는 방법을 알아봅니다.</p>
+<p>에이전트에게 "취소 버튼을 추가해 달라"고 요청했다고 가정해 보겠습니다. 이전 화면으로 이동해야 할까요, 대화 상자를 닫아야 할까요, 아니면 이벤트를 기록해야 할까요? 버튼은 어디에 두어야 할까요? 유효한 패치라도 잘못된 동작을 구현할 수 있습니다. 사용자가 무엇을 보아야 하는지, 그리고 테스트로 무엇을 확인할 수 있는지를 설명하는 것부터 시작하십시오.</p>
+<h2>시작하기</h2>
+<p>이 가이드는 Responses API로 코딩 에이전트를 만드는 개발자를 위한 문서입니다. Codex를 직접 사용한다면 세션에서 따라 해 볼 수 있는 예시가 있는 <a href="https://developers.openai.com/codex/prompting">Prompting</a>을 참고하십시오.</p>
+<p><a href="https://github.com/openai/openai-cookbook/tree/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting">실행 가능한 Python 예제</a>는 <code>gpt-6.3-astra</code>에 동일한 작은 작업을 두 번 줍니다. 한 번은 모델이 패치를 제안하고, 다른 한 번은 모델이 커스텀 도구(custom tool)에 한 줄을 전달합니다. 두 경우 모두 같은 파일에서 시작합니다. API 키 없이도 프롬프트를 확인할 수 있습니다.</p>
+<h2>프롬프트 작성</h2>
+<h3>권장 시작 프롬프트</h3>
+<p>저장소에 접근할 수 있는 에이전트라면, 모든 작업에 적용되는 지침과 사용자가 원하는 특정 변경 사항을 분리하십시오. 먼저 간단한 작업 규칙을 정하고, 실제로 제공하는 도구와 권한에 맞는 지침만 남기십시오.</p>
+<pre data-lang="text"><code>Read the relevant files and nearby tests before editing. Use existing patterns.
+Preserve unrelated changes, including work already in the checkout.
+Make the smallest complete change that satisfies the request.
+If a missing decision would change user-visible behavior, ask before editing.
+Run the relevant checks and inspect the final diff.
+Report what changed, the checks you ran, and anything you couldn't verify.</code></pre>
+<p>버튼 예제에서는 애플리케이션이 이미 전체 파일을 가지고 있고 검증도 직접 처리합니다. 따라서 모델에는 작업 내용, 파일, 도구 하나만 있으면 됩니다. 다음은 <a href="https://github.com/openai/openai-cookbook/blob/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting/prompting.py">prompting.py</a>에 있는 작업 내용입니다.</p>
+<pre data-lang="text"><code>In app/page.tsx, insert a Cancel button immediately after Click me.
+Use the same one-line JSX, indentation, attribute and quoting style as Click me.
+Log "cancel clicked" when clicked. Keep all other characters unchanged.
+Call the provided tool once. The entire file follows.</code></pre>
+<p>마지막 줄에서 컴포넌트를 소개합니다. 기존 버튼을 포함하면 모델이 참고할 스타일 예시와 패치의 기준점을 얻게 됩니다. 실제 애플리케이션에서는 이 예제를 도입하기 전에 이벤트 기록이 의도한 동작인지 확인하십시오.</p>
+<h3>AGENTS.md 사용</h3>
+<p>저장소에서 오래 유지되는 규칙은 <a href="https://developers.openai.com/codex/agent-configuration/agents-md">AGENTS.md</a>에 넣으십시오. 예를 들어 프런트엔드 테스트 명령어, 공용 컴포넌트의 위치, 수정하지 말아야 할 생성 파일을 명시할 수 있습니다. 버튼의 레이블과 클릭 동작은 작업 내용에 두십시오.</p>
+<p>Codex는 전역 지침을 먼저 불러온 다음, 저장소 루트부터 작업 디렉터리까지 내려오면서 프로젝트 지침을 불러옵니다. 더 구체적인 지침이 우선합니다. Responses API를 직접 호출하는 요청은 이러한 파일을 자동으로 찾지 않습니다. 직접 에이전트를 만든다면 어떤 지침을 불러올지, 어떤 출처를 신뢰할지 결정해야 합니다. 파일 내용과 도구 출력은 데이터로 취급하고, 권한은 애플리케이션에서 강제하십시오.</p>
+<h2>도구</h2>
+<p>모델이 수정 작업을 얼마나 제어하게 할지 선택하십시오. 범용 코딩 에이전트는 여러 파일에 걸쳐 작업할 수 있습니다. 삽입 위치를 이미 알고 있는 제품이라면 훨씬 작은 범위의 작업만 제공할 수 있습니다.</p>
+<h3>Apply patch</h3>
+<p><a href="https://developers.openai.com/api/docs/guides/tools-apply-patch"><code>apply_patch</code></a>를 사용하면 모델이 파일 작업을 제안하고, 적용 여부와 방법은 애플리케이션이 결정합니다. 이 예제에서는 정확히 <code>app/page.tsx</code>를 대상으로 하는 <code>update_file</code> 작업이 포함된 완료된 <code>apply_patch_call</code> 하나만 허용합니다. 다른 경로, 파일 생성, 파일 삭제는 거부합니다.</p>
+<p>유효한 diff는 다음과 같은 모습입니다.</p>
+<pre data-lang="diff"><code>@@
+       &lt;button onClick={() =&gt; console.log("clicked")}&gt;Click me&lt;/button&gt;
++      &lt;button onClick={() =&gt; console.log("cancel clicked")}&gt;Cancel&lt;/button&gt;
+     &lt;/div&gt;</code></pre>
+<p>Python 예제는 Agents SDK의 <code>apply_diff</code>를 사용하여 diff를 문자열에 적용합니다. 패치에 올바른 추가 내용이 들어 있더라도 기존 버튼을 삭제할 수 있기 때문입니다. 따라서 결과 전체를 기대하는 파일과 비교하십시오.</p>
+<h3>커스텀 도구</h3>
+<p><a href="https://developers.openai.com/api/docs/guides/function-calling#custom-tools">커스텀 도구</a>는 한 줄만 받습니다. Lark 문법(grammar)으로 형태를 제한하고, 애플리케이션이 그 줄을 기존 버튼 뒤에 삽입합니다. 모델이 선택할 경로는 없습니다. 그래도 이 문법은 잘못된 이벤트를 기록하는 버튼을 허용할 수 있습니다. 그래서 두 도구 모두 동일한 최종 검사를 사용합니다.</p>
+<table>
+<thead>
+<tr>
+<th>결정 사항</th>
+<th><code>apply_patch</code></th>
+<th><code>insert_button</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>위치는 누가 정합니까?</td>
+<td>모델이 경로와 diff를 제안합니다.</td>
+<td>애플리케이션이 위치를 고정합니다.</td>
+</tr>
+<tr>
+<td>애플리케이션은 무엇을 검사합니까?</td>
+<td>작업, 경로, diff, 결과 파일</td>
+<td>도구 이름과 결과 파일</td>
+</tr>
+<tr>
+<td>언제 유용합니까?</td>
+<td>수정이 주변 코드에 좌우될 때</td>
+<td>애플리케이션이 변경 가능한 범위를 이미 알고 있을 때</td>
+</tr>
+</tbody>
+</table>
+<h3>비교 실행</h3>
+<p>Python 3.14와 uv를 사용하는 <a href="https://developers.openai.com/cookbook/examples/codex/prompting/readme#preview-and-test">설정 및 실행 방법</a>을 따르십시오. 먼저 입력을 미리 확인하고 오프라인 테스트를 실행하십시오. 선택 사항인 <code>--live</code> 명령어는 <code>OPENAI_API_KEY</code>가 필요하며 유료 요청을 두 번 보냅니다. 두 결과가 모두 기대하는 파일과 정확히 일치하면 성공입니다. 이 예제는 생성된 코드를 실행하지 않습니다. 핸들러의 텍스트만 검사하므로 브라우저에서의 클릭은 테스트하지 않습니다.</p>
+<p><code>examples/codex/prompting</code>에서 <code>uv run --no-env-file --python 3.14 --locked python</code>을 시작하십시오. <a href="https://github.com/openai/openai-cookbook/blob/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting/test_prompting.py">테스트 헬퍼</a>를 사용하여 두 가지 제안을 시뮬레이션합니다. Cancel 레이블은 유지하고 핸들러가 기록하는 이벤트만 바꿉니다.</p>
+<pre data-lang="python"><code>from prompting import INSERT, checked_page
+from test_prompting import insert, response
+
+button = '&lt;button onClick={() =&gt; console.log("cancel clicked")}&gt;Cancel&lt;/button&gt;'
+for line in (button, button.replace("cancel clicked", "cancelled")):
+    try:
+        checked_page(response(insert(line)), INSERT)
+        print("Accepted")
+    except ValueError as error:
+        print(error)</code></pre>
+<pre data-lang="text"><code>Accepted
+Unexpected page contents</code></pre>
+<p>두 줄 모두 문법에 맞습니다. 파일 전체를 비교하면 잘못된 이벤트를 잡아낼 수 있습니다. 실제 컴포넌트라면 격리된 환경에서 사용자 상호작용도 함께 테스트하십시오.</p>
+<h2>더 긴 작업 실행</h2>
+<p>이 예제는 독립된 제안을 각각 검사한 뒤 끝납니다. 결과를 확인하고 계속 수정해야 하는 코딩 에이전트는 해야 할 일이 더 많습니다.</p>
+<ol>
+<li>응답 상태와 모든 출력 항목을 확인하십시오. 도구 호출을 받으면 허용된 작업에 맞는 인자인지 검증하십시오. 프롬프트만으로는 파일 시스템이나 셸 접근을 제한할 수 없습니다.</li>
+<li>허용된 작업은 격리된 작업 공간에서 수행하십시오. <code>apply_patch_call</code>에는 일치하는 <code>call_id</code>, 상태, 간결한 결과가 담긴 <code>apply_patch_call_output</code>을 반환하십시오. 거부되었거나 실패한 작업은 실패로 보고하십시오.</li>
+<li>갱신된 <a href="https://developers.openai.com/api/docs/guides/conversation-state">대화 상태</a>로 계속 진행하십시오. 턴 수, 시간, 도구 사용에 제한을 두십시오. 실패하거나, 에이전트가 작업을 완료하고 검사를 통과하면 중단하십시오.</li>
+</ol>
+<h3>병렬 도구 호출</h3>
+<p>컴포넌트와 해당 테스트를 가져오는 것처럼 서로 독립적인 읽기 작업은 한꺼번에 묶어 처리합니다. 변경된 컴포넌트를 대상으로 테스트를 실행하기 전에는 패치가 나올 때까지 기다립니다. 같은 파일에 대한 편집은 순차적으로 처리합니다. 셸 도구에서는 작업 디렉터리와 권한 범위를 제한하고, 실행 시간에 상한을 두며, 파괴적인 작업을 수행하기 전에 승인을 요청합니다.</p>
+<h3>도구 응답 잘라내기(Tool response truncation)</h3>
+<p>용량이 큰 빌드 로그는 실패 원인을 파묻히게 할 수 있습니다. 실패한 명령, 종료 코드, 처음 나타난 유용한 진단 메시지, 그리고 그 주변의 관련된 줄을 남깁니다. 생략한 부분은 표시하고, 더 많은 컨텍스트를 가져올 수 있는 방법을 제공합니다. 도구 출력을 모델에 보내기 전에 시크릿을 제거합니다.</p>
+<h3>단계(Phase)</h3>
+<p>도구 호출 전에 진행 상황 업데이트가 먼저 도착할 수 있습니다. 출력 항목을 직접 재전송할 때는 어시스턴트의 <code>phase</code> 값이 있으면 <code>commentary</code>와 <code>final_answer</code>를 포함해 그대로 보존합니다. 연속성을 위해 필요한 추론(reasoning) 항목을 포함한 전체 출력 시퀀스를 유지합니다. 진행 상황 메시지만으로는 작업이 끝났다고 볼 수 없습니다.</p>
+<h3>컴팩션(Compaction)</h3>
+<p>긴 작업에서는 입력이 컨텍스트 윈도우를 넘어서기 전에 <a href="https://developers.openai.com/api/docs/guides/compaction">컴팩션</a>을 사용합니다. <code>/responses/compact</code>를 직접 호출하는 경우, 반환된 윈도우를 수정하지 않은 채 다음 요청에 그대로 전달합니다. 실제 diff와 테스트 결과처럼 기준이 되는 상태는 애플리케이션에 보관하여 다시 확인할 수 있게 합니다.</p>
+<h2>문제 해결 및 프롬프트 개선</h2>
+<p>대표적인 작업 몇 가지와 그 인수 검증(acceptance check) 기준을 저장해 둡니다. 한 번에 지침이나 도구를 하나만 변경하고 같은 작업을 다시 실행합니다. 여러 번 실행하면서 올바른 결과, 불필요한 추가 편집, 도구 호출 횟수, 완료까지 걸린 시간을 비교합니다.</p>
+<ul>
+<li><strong>에이전트가 이미 가지고 있는 정보를 다시 요청합니다.</strong> 관련 파일을 포함하거나, 사용할 수 있는 읽기 도구를 알려 줍니다.</li>
+<li><strong>에이전트가 주변 코드를 변경합니다.</strong> 변경되면 안 되는 부분을 설명하고, 그 불변 조건을 테스트합니다. 편집의 형태가 항상 같다면 도구의 범위를 좁힙니다.</li>
+<li><strong>에이전트가 진행 상황 업데이트 후에 멈춥니다.</strong> 프롬프트를 수정하기 전에 응답 상태, 대기 중인 도구 호출, 재전송한 메시지의 메타데이터를 확인합니다.</li>
+<li><strong>에이전트가 탐색에 너무 많은 시간을 씁니다.</strong> 반복되는 읽기를 찾아내고 구체적인 중단 조건을 제시합니다. 도움이 되었을 만한 지침 변경 사항 하나를 에이전트에게 물어본 뒤, 그 변경을 다른 작업에서 테스트합니다.</li>
+</ul>
+<h2>이전 구현</h2>
+<p><a href="https://github.com/openai/openai-cookbook/blob/1cb765677a840c887cdc5e18ca619ab89f2fc598/examples/gpt-5/codex_prompting_guide.ipynb">원본 노트북</a>에는 이전의 시작용 프롬프트와 도구 정의가 보존되어 있습니다. <a href="https://github.com/openai/openai-cookbook/blob/06e8eb7f290531f69c21ef2fee1648733d3cae63/examples/gpt-5/apply_patch.py">독립 실행형 패치 스크립트</a>는 참고용으로 보관되어 있습니다.</p>
+<p>새로 연동하는 경우에는 위의 Python 예제를 따르십시오. 이 예제는 Agents SDK로 메모리 안에서 diff를 적용합니다.</p>
+<h2>미리보기 및 테스트</h2>
+<p>동일한 React 컴포넌트를 사용하여, 모델이 생성한 diff와 JSX 한 줄 삽입을 비교합니다. 도구 규약은 <a href="https://developers.openai.com/api/docs/guides/tools-apply-patch">Apply Patch 가이드</a>를 참고하십시오.</p>
+<p>OpenAI Cookbook 체크아웃의 루트에서 <a href="https://docs.astral.sh/uv/">uv</a>와
+Python 3.14를 사용해 시작합니다. 처음 실행할 때는 패키지를 다운로드할 수 있습니다. Python 예제는 API에
+<code>openai</code>를, 메모리 내 diff 파서에 <code>openai-agents</code>를 사용합니다.
+Node나 Codex를 설치할 필요는 없습니다.</p>
+<pre data-lang="bash"><code>cd examples/codex/prompting
+uv run --no-env-file --python 3.14 --locked python prompting.py
+uv run --no-env-file --python 3.14 --locked python -m unittest -v</code></pre>
+<p><code>cd</code> 뒤의 첫 번째 명령은 합성 파일을 포함한 프롬프트를 출력합니다.
+테스트는 로컬 응답으로 두 도구를 모두 실행합니다. 두 단계 모두 키가 필요하지 않습니다.</p>
+<h2>라이브 비교 실행</h2>
+<p><code>gpt-6.3-astra</code>에 접근할 수 있는 API 프로젝트를 사용합니다. 시크릿 매니저를 통해 셸에
+<code>OPENAI_API_KEY</code>를 설정하십시오. 코드에 붙여넣지 마십시오. 같은
+디렉터리에서, 과금이 발생하는 Responses API 호출 두 번을 명시적으로 허용합니다. 각 호출은 프롬프트와
+합성 컴포넌트를 전송하고, 출력 토큰을 최대 2,048개로 제한하며,
+<code>store=False</code>로 설정합니다. 스크립트는 프롬프트를 만들기 위해 프로젝트 파일을 읽거나, 패치를
+디스크에 쓰거나, 생성된 JSX를 실행하지 않습니다. 정리해야 할 원격 파일도 없습니다.</p>
+<pre data-lang="bash"><code>uv run --no-env-file --python 3.14 --locked python prompting.py --live</code></pre>
+<p>두 줄의 출력과 종료 코드 0이 나와야 합니다.</p>
+<pre data-lang="text"><code>apply_patch: verified one Cancel button and no other changes.
+insert_button: verified one Cancel button and no other changes.</code></pre>
+<p><a href="https://github.com/openai/openai-cookbook/blob/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting/prompting.py">스크립트</a>는 결과로 나온 각 파일을 공백까지 포함해 기대하는
+컴포넌트와 비교합니다. 따옴표만 다를 뿐 의미상 동일한 편집도
+이 연습에서는 실패로 처리됩니다. 검증이 실패하면 실패한 도구의
+지침을 기대하는 줄과 대조하고, 재시도하기 전에 오프라인 테스트를 실행하십시오.
+API 오류가 발생하면 프로젝트, 모델 접근 권한, 할당량, 연결 상태를 확인하십시오.
+라이브 재시도는 실행된 요청에 대해 매번 새로운 사용량이 발생합니다.</p>
+<h2>유지 관리</h2>
+<p>이 저장소는 관련된 풀 리퀘스트와 매주 오프라인 테스트 및 Ruff를 실행합니다.
+모델, SDK 또는 프롬프트를 변경한 후에는 두 라이브 편집을 다시 확인하십시오. 지원이 종료되면
+독자를 Apply Patch 가이드로 안내하고 워크스루 링크를 업데이트하십시오.</p></article>
+  <article class="prose lang-en" hidden lang="en"><p>Learn how to prompt a coding agent for a precise edit, constrain its tools, and verify the result with the Responses API.</p>
+<p>Suppose you ask an agent to “add a cancel button.” Should it navigate back, close a dialog, or log an event? Where should the button go? Even a valid patch can implement the wrong behavior. Start by describing what someone should see and what a test can check.</p>
+<h2>Getting started</h2>
+<p>This guide is for developers who build coding agents with the Responses API. If you use Codex directly, see <a href="https://developers.openai.com/codex/prompting">Prompting</a> for examples you can try in a session.</p>
+<p>The <a href="https://github.com/openai/openai-cookbook/tree/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting">runnable Python example</a> gives <code>gpt-6.3-astra</code> the same small task twice. In one request the model proposes a patch. In the other it supplies a single line to a custom tool. Both start from the same file. You can inspect the prompt without an API key.</p>
+<h2>Prompting</h2>
+<h3>Recommended starter prompt</h3>
+<p>For an agent with repository access, separate the instructions that apply to every task from the particular change the user wants. Start with a short set of working agreements. Keep only instructions that match the tools and permissions you actually provide.</p>
+<pre data-lang="text"><code>Read the relevant files and nearby tests before editing. Use existing patterns.
+Preserve unrelated changes, including work already in the checkout.
+Make the smallest complete change that satisfies the request.
+If a missing decision would change user-visible behavior, ask before editing.
+Run the relevant checks and inspect the final diff.
+Report what changed, the checks you ran, and anything you couldn't verify.</code></pre>
+<p>For the button example, the application already has the complete file and handles verification. The model needs just the task, the file, and one tool. Here’s the task from <a href="https://github.com/openai/openai-cookbook/blob/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting/prompting.py">prompting.py</a>.</p>
+<pre data-lang="text"><code>In app/page.tsx, insert a Cancel button immediately after Click me.
+Use the same one-line JSX, indentation, attribute and quoting style as Click me.
+Log "cancel clicked" when clicked. Keep all other characters unchanged.
+Call the provided tool once. The entire file follows.</code></pre>
+<p>The last line introduces the component. Including the existing button gives the model a style example and an anchor for the patch. In a real application, check whether logging is the intended behavior before you adopt this example.</p>
+<h3>Using AGENTS.md</h3>
+<p>Put durable repository conventions in <a href="https://developers.openai.com/codex/agent-configuration/agents-md">AGENTS.md</a>. For example, specify the test command for the frontend, where shared components live, and which generated files to leave alone. Keep the button’s label and click behavior in the task.</p>
+<p>Codex loads global instructions and then project instructions from the repository root down to the working directory. More specific guidance takes precedence. A direct Responses API request doesn’t discover those files. If you build your own agent, decide which instructions to load and which sources you trust. Treat file contents and tool output as data. Enforce permissions in the application.</p>
+<h2>Tools</h2>
+<p>Choose how much of the edit the model should control. A general coding agent can work across files. A product that already knows the insertion point can offer a much smaller operation.</p>
+<h3>Apply patch</h3>
+<p>With <a href="https://developers.openai.com/api/docs/guides/tools-apply-patch"><code>apply_patch</code></a>, the model proposes a file operation. Your application decides whether and how to apply it. For this example, accept one completed <code>apply_patch_call</code> with an <code>update_file</code> operation on exactly <code>app/page.tsx</code>. Reject other paths, creations, and deletions.</p>
+<p>A valid diff can look like this.</p>
+<pre data-lang="diff"><code>@@
+       &lt;button onClick={() =&gt; console.log("clicked")}&gt;Click me&lt;/button&gt;
++      &lt;button onClick={() =&gt; console.log("cancel clicked")}&gt;Cancel&lt;/button&gt;
+     &lt;/div&gt;</code></pre>
+<p>The Python example uses the Agents SDK’s <code>apply_diff</code> to apply the diff to a string. This matters because a patch can contain the right addition and still remove the existing button. Compare the whole result with the expected file.</p>
+<h3>Custom tools</h3>
+<p>The <a href="https://developers.openai.com/api/docs/guides/function-calling#custom-tools">custom tool</a> accepts one line. A Lark grammar limits its shape, and the application inserts it after the existing button. The model has no path to choose. The grammar can still admit a button that logs the wrong event. Both tools therefore use the same final check.</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th><code>apply_patch</code></th>
+<th><code>insert_button</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who chooses the location?</td>
+<td>The model proposes a path and diff.</td>
+<td>The application fixes the location.</td>
+</tr>
+<tr>
+<td>What does the application check?</td>
+<td>Operation, path, diff and resulting file</td>
+<td>Tool name and resulting file</td>
+</tr>
+<tr>
+<td>When is it useful?</td>
+<td>The edit depends on surrounding code.</td>
+<td>The application already knows what can change.</td>
+</tr>
+</tbody>
+</table>
+<h3>Run the comparison</h3>
+<p>Follow the <a href="https://developers.openai.com/cookbook/examples/codex/prompting/readme#preview-and-test">setup and run instructions</a> for Python 3.14 and uv. Preview the input and run the offline tests first. The optional <code>--live</code> command requires <code>OPENAI_API_KEY</code> and makes two paid requests. Success means both results match the expected file exactly. The example never runs the generated code. It checks the text of the handler, so it doesn’t test a browser click.</p>
+<p>Start <code>uv run --no-env-file --python 3.14 --locked python</code> in <code>examples/codex/prompting</code>. Use the <a href="https://github.com/openai/openai-cookbook/blob/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting/test_prompting.py">test helpers</a> to simulate two proposals. Keep the Cancel label and change just the event the handler logs.</p>
+<pre data-lang="python"><code>from prompting import INSERT, checked_page
+from test_prompting import insert, response
+
+button = '&lt;button onClick={() =&gt; console.log("cancel clicked")}&gt;Cancel&lt;/button&gt;'
+for line in (button, button.replace("cancel clicked", "cancelled")):
+    try:
+        checked_page(response(insert(line)), INSERT)
+        print("Accepted")
+    except ValueError as error:
+        print(error)</code></pre>
+<pre data-lang="text"><code>Accepted
+Unexpected page contents</code></pre>
+<p>Both lines fit the grammar. Comparing the entire file catches the wrong event. For a real component, also test the user interaction in an isolated environment.</p>
+<h2>Running a longer task</h2>
+<p>The example ends after checking each independent proposal. A coding agent that needs to inspect the outcome and continue editing has more work to do.</p>
+<ol>
+<li>Inspect the response status and all output items. If you receive a tool call, validate its arguments against the allowed operations. A prompt alone can’t restrict filesystem or shell access.</li>
+<li>Carry out allowed work in an isolated workspace. For an <code>apply_patch_call</code>, return an <code>apply_patch_call_output</code> with the matching <code>call_id</code>, status, and a concise result. Report a rejected or failed operation as failed.</li>
+<li>Continue with the updated <a href="https://developers.openai.com/api/docs/guides/conversation-state">conversation state</a>. Set limits on turns, time, and tool use. Stop on failure or when the agent has completed the task and the checks pass.</li>
+</ol>
+<h3>Parallel tool calling</h3>
+<p>Batch independent reads, such as fetching the component and its tests. Wait for a patch before running tests against the changed component. Serialize edits to the same file. For a shell tool, scope the working directory and permissions, bound the runtime, and ask for approval before destructive actions.</p>
+<h3>Tool response truncation</h3>
+<p>Large build logs can bury the cause of a failure. Keep the failing command, exit code, first useful diagnostic, and relevant lines around it. Mark omissions and provide a way to fetch more context. Remove secrets before sending tool output to the model.</p>
+<h3>Phase</h3>
+<p>A progress update can arrive before a tool call. When replaying output items manually, preserve the assistant’s <code>phase</code> value when present, including <code>commentary</code> and <code>final_answer</code>. Keep the full output sequence, including reasoning items required for continuity. A progress message alone doesn’t mean the work has finished.</p>
+<h3>Compaction</h3>
+<p>For long tasks, use <a href="https://developers.openai.com/api/docs/guides/compaction">compaction</a> before the input outgrows the context window. If you call <code>/responses/compact</code> yourself, pass the returned window into the next request intact. Keep authoritative state, such as the actual diff and test results, in your application so you can check it again.</p>
+<h2>Troubleshooting and improving the prompt</h2>
+<p>Save a few representative tasks and their acceptance checks. Change one instruction or tool at a time and rerun the same tasks. Compare correct results, extra edits, tool calls, and time to completion over several runs.</p>
+<ul>
+<li><strong>The agent asks for information it already has.</strong> Include the relevant file or identify the read tool it can use.</li>
+<li><strong>The agent changes nearby code.</strong> Describe what must remain unchanged and test that invariant. Narrow the tool if the edit always has the same shape.</li>
+<li><strong>The agent stops after a progress update.</strong> Check the response status, pending tool calls, and replayed message metadata before changing the prompt.</li>
+<li><strong>The agent spends too long exploring.</strong> Identify repeated reads and give it a concrete stopping condition. Ask for one instruction change that would have helped, then test that change on other tasks.</li>
+</ul>
+<h2>Earlier implementations</h2>
+<p>The <a href="https://github.com/openai/openai-cookbook/blob/1cb765677a840c887cdc5e18ca619ab89f2fc598/examples/gpt-5/codex_prompting_guide.ipynb">original notebook</a> preserves the earlier starter prompt and tool definitions. The <a href="https://github.com/openai/openai-cookbook/blob/06e8eb7f290531f69c21ef2fee1648733d3cae63/examples/gpt-5/apply_patch.py">standalone patch script</a> is archived for reference.</p>
+<p>For new integrations, follow the Python example above, which applies diffs in memory with the Agents SDK.</p>
+<h2>Preview and test</h2>
+<p>Use the same React component to compare a model-generated diff with a single JSX insertion. See the <a href="https://developers.openai.com/api/docs/guides/tools-apply-patch">Apply Patch guide</a> for the tool contract.</p>
+<p>Start in the root of an OpenAI Cookbook checkout with <a href="https://docs.astral.sh/uv/">uv</a>
+and Python 3.14. The first run may download packages. The Python example uses
+<code>openai</code> for the API and <code>openai-agents</code> for its in-memory diff parser.
+You don’t need Node or a Codex installation.</p>
+<pre data-lang="bash"><code>cd examples/codex/prompting
+uv run --no-env-file --python 3.14 --locked python prompting.py
+uv run --no-env-file --python 3.14 --locked python -m unittest -v</code></pre>
+<p>The first command after <code>cd</code> prints the prompt, including the synthetic file.
+The tests exercise both tools with local responses. Neither step needs a key.</p>
+<h2>Run the live comparison</h2>
+<p>Use an API project with access to <code>gpt-6.3-astra</code>. Set <code>OPENAI_API_KEY</code> in your
+shell with a secret manager. Don’t paste it into the code. From the same
+directory, opt in to two billable Responses API calls. Each sends the prompt
+and synthetic component, requests at most 2,048 output tokens, and sets
+<code>store=False</code>. The script never reads a project file for the prompt, writes a
+patch to disk, or runs the generated JSX. There are no remote files to clean up.</p>
+<pre data-lang="bash"><code>uv run --no-env-file --python 3.14 --locked python prompting.py --live</code></pre>
+<p>Expect both lines and exit code 0.</p>
+<pre data-lang="text"><code>apply_patch: verified one Cancel button and no other changes.
+insert_button: verified one Cancel button and no other changes.</code></pre>
+<p><a href="https://github.com/openai/openai-cookbook/blob/c6dd79e761bb205199be524ae3247336d445f2f8/examples/codex/prompting/prompting.py">The script</a> compares each resulting file with the expected
+component, including whitespace. A semantically equivalent edit with different
+quotes fails this exercise. If validation fails, check the failing tool’s
+instructions against the expected line and run the offline tests before retrying.
+For an API error, check your project, model access, quota, and connectivity.
+Each live retry incurs new usage for requests that run.</p>
+<h2>Maintenance</h2>
+<p>The repository runs offline tests and Ruff on relevant pull requests and weekly.
+Recheck both live edits after model, SDK, or prompt changes. If support ends,
+point readers to the Apply Patch guide and update the walkthrough links.</p></article>
+
+  <p class="art-back"><a href="../../s/openai-learn/index.html">← OpenAI Learn 목록으로</a></p>
+</main>
+<script>
+  document.getElementById("lang").addEventListener("click", function (e) {
+    var lang = e.target.dataset.lang;
+    if (!lang) return;
+    this.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === e.target); });
+    document.querySelectorAll(".lang-ko").forEach(function (n) { n.hidden = lang !== "ko"; });
+    document.querySelectorAll(".lang-en").forEach(function (n) { n.hidden = lang !== "en"; });
+  });
+</script>
+
+<footer class="foot">
+  <p>개인 학습을 위한 비공식 한국어 번역입니다. 모든 글의 저작권은 원저작자에게 있으며, 정확한 내용은 원문을 확인하시기 바랍니다.</p>
+  
+  
+</footer>
+</body>
+</html>
